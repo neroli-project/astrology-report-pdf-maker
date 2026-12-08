@@ -111,11 +111,13 @@
             line-height: 1.88;
             letter-spacing: 0.03em;
             text-align: justify;
-            word-break: break-all;
+            word-break: break-word;
+            overflow-wrap: anywhere;
         }
 
         .reading-body p {
-            margin-bottom: 1.05em;
+            margin-bottom: 0;
+            min-height: 1.88em;
         }
 
         /* タロット解説ページ①（P.16: 1〜5枚目）用レイアウト */
@@ -125,11 +127,13 @@
             line-height: 1.56;
             letter-spacing: 0.02em;
             text-align: justify;
-            word-break: break-all;
+            word-break: break-word;
+            overflow-wrap: anywhere;
         }
 
         .tarot-body p {
-            margin-bottom: 0.62em;
+            margin-bottom: 0;
+            min-height: 1.56em;
         }
 
         /* タロット解説ページ②（P.17最終ページ: 6〜10枚目＋総合まとめ）用レイアウト */
@@ -139,11 +143,13 @@
             line-height: 1.44;
             letter-spacing: 0.015em;
             text-align: justify;
-            word-break: break-all;
+            word-break: break-word;
+            overflow-wrap: anywhere;
         }
 
         .tarot-body-final p {
-            margin-bottom: 0.48em;
+            margin-bottom: 0;
+            min-height: 1.44em;
         }
 
         /* カスタムスクロールバー */
@@ -757,12 +763,17 @@
                 pageEl.className = `a4-page ${themeClass}`;
                 pageEl.id = `preview-page-${page.pageNum}`;
 
-                const formattedParagraphs = (page.body || '')
-                    .split(/\n{2,}/)
-                    .map(para => para.trim())
-                    .filter(Boolean)
-                    .map(para => `<p>${escapeHtml(para).replace(/\n/g, '<br>')}</p>`)
-                    .join('');
+                // 入力した1行ごとの改行・空行をそのまま忠実にHTML行へ変換
+                const normalizedBody = (page.body || '').replace(/\r\n?/g, '\n');
+                const formattedParagraphs = normalizedBody.trim().length > 0
+                    ? normalizedBody
+                        .split('\n')
+                        .map(line => line.trim().length === 0
+                            ? '<p class="select-none" aria-hidden="true">&nbsp;</p>'
+                            : `<p>${escapeHtml(line)}</p>`
+                        )
+                        .join('')
+                    : '';
 
                 if (page.pageNum === 1) {
                     pageEl.innerHTML = `
