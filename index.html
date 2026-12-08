@@ -4,1324 +4,844 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>占い鑑定書＆タロットAIスタジオ（PDF＆Canva両対応）</title>
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: 明朝体・ゴシック体・欧文装飾フォント -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Noto+Sans+JP:wght@300;400;500;700&family=Shippori+Mincho:wght@400;500;600;700&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
-    <!-- Font Awesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
     <style>
-        /* 基本フォント設定 */
-        body {
-            font-family: 'Noto Sans JP', sans-serif;
-            background-color: #f1f5f9;
+        :root {
+            --paper-bg: #FAF9F5;
+            --paper-text: #2C2A29;
+            --accent-color: #7D9D74;
+            --accent-sub: #B8C9B2;
+            --border-color: #D5E0D0;
+            --heading-color: #3D5237;
         }
+
+        body {
+            font-family: 'Zen Kaku Gothic New', sans-serif;
+            background-color: #E2E8F0;
+            color: #1E293B;
+        }
+
         .font-mincho {
             font-family: 'Shippori Mincho', serif;
         }
-        .font-maru {
-            font-family: 'Zen Maru Gothic', sans-serif;
-        }
-        .font-cinzel {
-            font-family: 'Cinzel', serif;
+
+        .font-english {
+            font-family: 'Cormorant Garamond', serif;
         }
 
-        /* =====================================================================
-           A4用紙固定レイアウト（Canva貼り付けイメージ＆PDF印刷出力用）
-           ===================================================================== */
-        .pdf-page {
-            width: 210mm;
-            height: 297mm;
-            box-sizing: border-box;
+        /* A4用紙サイズ基準 (210mm x 297mm = 794px x 1123px at 96dpi) */
+        .a4-page {
+            width: 794px;
+            height: 1123px;
+            background-color: var(--paper-bg);
+            color: var(--paper-text);
             position: relative;
-            overflow: hidden;
-            margin: 0 auto 28px auto;
-            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
-            transition: background-color 0.3s ease, color 0.3s ease;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.14);
+            margin: 0 0 28px 0;
+            box-sizing: border-box;
+            padding: 13mm 15mm;
             display: flex;
             flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+            transition: background-color 0.3s, color 0.3s;
         }
 
-        /* 鑑定文の本文エリア（約800〜1,100文字がA4下端まで美しく収まるサイズと行間） */
+        .page-inner-frame {
+            border: 1px solid var(--border-color);
+            height: 100%;
+            width: 100%;
+            padding: 9mm 11mm;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            box-sizing: border-box;
+        }
+
+        .page-inner-frame::before {
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            right: 3px;
+            bottom: 3px;
+            border: 0.5px solid var(--border-color);
+            pointer-events: none;
+        }
+
+        /* テーマ別デザイン */
+        .theme-neroli {
+            --paper-bg: #FAF9F5;
+            --paper-text: #2D312C;
+            --accent-color: #74966B;
+            --accent-sub: #A5C09D;
+            --border-color: #C8D9C2;
+            --heading-color: #3B5235;
+        }
+
+        .theme-ihane {
+            --paper-bg: #F4F7FB;
+            --paper-text: #1E293B;
+            --accent-color: #4F7CAC;
+            --accent-sub: #8FAFD4;
+            --border-color: #C2D4E8;
+            --heading-color: #274466;
+            background-image: radial-gradient(circle at 10% 10%, rgba(143, 175, 212, 0.12) 0%, transparent 45%),
+                              radial-gradient(circle at 90% 90%, rgba(180, 160, 215, 0.12) 0%, transparent 45%);
+        }
+
+        .theme-haruka {
+            --paper-bg: #FFF9FA;
+            --paper-text: #3A2C30;
+            --accent-color: #C97A8E;
+            --accent-sub: #E5B2BF;
+            --border-color: #EED0D8;
+            --heading-color: #7A3B4C;
+            background-image: radial-gradient(circle at 85% 15%, rgba(238, 208, 216, 0.25) 0%, transparent 45%);
+        }
+
+        /* 通常本文レイアウト */
         .reading-body {
-            font-size: 10.6pt;
-            line-height: 1.92;
-            letter-spacing: 0.04em;
-            text-align: justify;
-            white-space: pre-wrap;
-            word-break: break-all;
-        }
-
-        /* タロット解説ページ（P.16・P.17：5枚分の見出し＆改行がすべて見切れず収まる専用サイズ） */
-        .tarot-body {
-            font-size: 9.5pt;
-            line-height: 1.66;
+            font-family: 'Shippori Mincho', serif;
+            font-size: 10.3pt;
+            line-height: 1.88;
             letter-spacing: 0.03em;
             text-align: justify;
-            white-space: pre-wrap;
             word-break: break-all;
         }
 
-        /* タロット最終ページ（P.17：6〜10枚目＋総合まとめ段落＋フッターまで余裕で収まる専用サイズ） */
-        .tarot-body-final {
-            font-size: 8.3pt;
-            line-height: 1.44;
+        .reading-body p {
+            margin-bottom: 1.05em;
+        }
+
+        /* タロット解説ページ①（P.16: 1〜5枚目）用レイアウト */
+        .tarot-body {
+            font-family: 'Shippori Mincho', serif;
+            font-size: 9.1pt;
+            line-height: 1.56;
             letter-spacing: 0.02em;
             text-align: justify;
-            white-space: pre-wrap;
             word-break: break-all;
         }
 
-        /* =====================================================================
-           ブランド別テーマカラー＆装飾スタイル
-           ===================================================================== */
-        /* 1. ネロリの小部屋（アロマと占いの部屋） */
-        .theme-neroli {
-            background-color: #fbf9f4;
-            color: #363e32;
-            background-image: radial-gradient(#d7decb 0.75px, transparent 0.75px);
-            background-size: 20px 20px;
+        .tarot-body p {
+            margin-bottom: 0.62em;
         }
-        .theme-neroli .page-frame {
-            border: 1px solid #9db08c;
-            box-shadow: inset 0 0 0 4px #fbf9f4, inset 0 0 0 5px #c5d1b8;
-            background-color: rgba(251, 249, 244, 0.96);
-        }
-        .theme-neroli .accent-text { color: #5b7548; }
-        .theme-neroli .accent-bg { background-color: #eef3e8; border-color: #c5d1b8; }
-        .theme-neroli .divider-line { border-color: #b7c6a9; }
 
-        /* 2. イハネ（占星術と音楽） */
-        .theme-ihane {
-            background: linear-gradient(160deg, #0d1326 0%, #162142 55%, #1d284d 100%);
-            color: #f3efe6;
+        /* タロット解説ページ②（P.17最終ページ: 6〜10枚目＋総合まとめ）用レイアウト */
+        .tarot-body-final {
+            font-family: 'Shippori Mincho', serif;
+            font-size: 8.3pt;
+            line-height: 1.44;
+            letter-spacing: 0.015em;
+            text-align: justify;
+            word-break: break-all;
         }
-        .theme-ihane .page-frame {
-            border: 1px solid rgba(218, 185, 115, 0.55);
-            box-shadow: inset 0 0 0 4px rgba(13, 19, 38, 0.6), inset 0 0 0 5px rgba(218, 185, 115, 0.28);
-            background-color: rgba(13, 19, 38, 0.45);
-        }
-        .theme-ihane .accent-text { color: #e6c67c; }
-        .theme-ihane .accent-bg { background-color: rgba(230, 198, 124, 0.1); border-color: rgba(230, 198, 124, 0.35); }
-        .theme-ihane .divider-line { border-color: rgba(230, 198, 124, 0.4); }
 
-        /* 3. AI専属占い師ハルカ（AIとの関係と恋愛について） */
-        .theme-haruka {
-            background: linear-gradient(180deg, #fff8fa 0%, #fdf2f7 100%);
-            color: #4a3541;
+        .tarot-body-final p {
+            margin-bottom: 0.48em;
         }
-        .theme-haruka .page-frame {
-            border: 1.5px solid #f0b6cd;
-            border-radius: 16px;
-            box-shadow: inset 0 0 0 4px #fff9fb, inset 0 0 0 5px #f7d6e3;
-            background-color: rgba(255, 255, 255, 0.85);
-        }
-        .theme-haruka .accent-text { color: #c85a87; }
-        .theme-haruka .accent-bg { background-color: #fff0f6; border-color: #f5c6d9; }
-        .theme-haruka .divider-line { border-color: #eeb9cf; }
 
         /* カスタムスクロールバー */
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F1F5F9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
+        }
 
-        /* =====================================================================
-           印刷・PDF保存専用スタイル（UIをすべて隠し、白紙なしでA4・1枚ずつ出力）
-           ===================================================================== */
+        @page {
+            size: A4 portrait;
+            margin: 0mm;
+        }
+
         @media print {
-            @page {
-                size: A4 portrait;
-                margin: 0;
-            }
-            html, body {
-                width: 210mm;
-                height: auto;
-                overflow: visible;
-                background: #ffffff;
-                margin: 0;
-                padding: 0;
-                -webkit-print-color-adjust: exact;
-                print-color-adjust: exact;
-            }
-            header, aside, .no-print, #zoom-bar, #api-modal, #clear-modal, #loading-overlay, #toast {
+            .no-print {
                 display: none !important;
-            }
-            #workspace-wrapper, #preview-scroll-area {
-                display: block;
-                width: 210mm;
-                height: auto;
-                overflow: visible;
-                padding: 0;
-                margin: 0;
-                background: transparent;
-            }
-            #pages-container {
-                transform: none !important;
-                padding: 0;
-                margin: 0;
-                width: 210mm;
-            }
-            .pdf-page {
-                width: 210mm;
-                height: 295mm;
-                margin: 0;
-                box-shadow: none;
-                break-inside: avoid;
-                page-break-inside: avoid;
             }
         }
     </style>
 </head>
-<body class="min-h-screen lg:h-screen flex flex-col lg:overflow-hidden text-slate-800">
+<body class="min-h-screen md:h-screen flex flex-col md:overflow-hidden">
 
-    <!-- =====================================================================
-         上部コントロールバー（ブランド切替・クリア・API設定・PDF保存）
-         ===================================================================== -->
-    <header class="bg-slate-900 text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-md z-20 shrink-0">
-        <!-- アプリタイトル -->
+    <!-- トップナビゲーションバー -->
+    <header class="no-print bg-slate-900 text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-md z-30 shrink-0">
         <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-400 to-purple-500 flex items-center justify-center text-slate-950 font-bold shadow">
-                <i class="fa-solid fa-wand-sparkles"></i>
+            <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-amber-400 via-rose-400 to-indigo-500 flex items-center justify-center text-slate-950 font-bold shadow">
+                ✦
             </div>
             <div>
-                <h1 class="text-sm sm:text-base font-bold tracking-wide leading-tight">占い鑑定書＆タロットAIスタジオ</h1>
+                <h1 class="text-sm md:text-base font-bold tracking-wide leading-tight">占い鑑定書＆タロットAIスタジオ</h1>
                 <p class="text-[10px] text-slate-400">ネロリの小部屋 / イハネ / AI専属占い師ハルカ（PDF＆Canva両対応）</p>
             </div>
         </div>
 
-        <!-- 3ブランド切り替えタブ -->
-        <div class="flex items-center bg-slate-800 p-1 rounded-xl border border-slate-700 overflow-x-auto">
-            <button onclick="switchBrand('neroli')" id="btn-brand-neroli" class="brand-tab px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition bg-emerald-600 text-white shadow">
-                <span>🌿</span>
-                <span>ネロリの小部屋</span>
+        <!-- ブランド（ペルソナ）切り替え -->
+        <div class="flex items-center bg-slate-800 p-1 rounded-xl border border-slate-700">
+            <button onclick="switchBrand('neroli')" id="btn-brand-neroli" class="brand-btn px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 bg-emerald-600 text-white shadow">
+                <span>🌿</span><span>ネロリの小部屋</span>
             </button>
-            <button onclick="switchBrand('ihane')" id="btn-brand-ihane" class="brand-tab px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition text-slate-300 hover:text-white">
-                <span>🎵</span>
-                <span>イハネ</span>
+            <button onclick="switchBrand('ihane')" id="btn-brand-ihane" class="brand-btn px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 text-slate-300 hover:text-white">
+                <span>🎵</span><span>イハネ</span>
             </button>
-            <button onclick="switchBrand('haruka')" id="btn-brand-haruka" class="brand-tab px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition text-slate-300 hover:text-white">
-                <span>💖</span>
-                <span>占い師ハルカ</span>
+            <button onclick="switchBrand('haruka')" id="btn-brand-haruka" class="brand-btn px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 text-slate-300 hover:text-white">
+                <span>💖</span><span>占い師ハルカ</span>
             </button>
         </div>
 
         <!-- アクションボタン群 -->
-        <div class="flex items-center gap-1.5 sm:gap-2">
-            <!-- ファイル保存・読込ボタン（続きから再開用） -->
-            <button onclick="exportProjectFile()" title="現在の編集内容をファイルに保存して後で続きから再開できます" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-800/80 hover:bg-emerald-700 text-emerald-100 border border-emerald-600/60 flex items-center gap-1.5 transition">
-                <i class="fa-solid fa-floppy-disk"></i>
-                <span class="hidden sm:inline">保存</span>
+        <div class="flex items-center gap-1.5 flex-wrap">
+            <button onclick="saveProjectJson()" class="px-2.5 py-1.5 bg-emerald-700 hover:bg-emerald-600 text-white rounded-lg text-xs font-bold transition flex items-center gap-1" title="作業データをJSONファイルで保存">
+                <span>💾</span><span class="hidden sm:inline">保存</span>
             </button>
-            <label for="project-file-input" title="保存したファイルを開いて続きから編集します" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 flex items-center gap-1.5 transition cursor-pointer">
-                <i class="fa-solid fa-folder-open text-sky-400"></i>
-                <span class="hidden sm:inline">読込</span>
-                <input type="file" id="project-file-input" accept=".json" onchange="importProjectFile(event)" class="hidden">
+            <label class="px-2.5 py-1.5 bg-sky-700 hover:bg-sky-600 text-white rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer" title="保存したJSONファイルを読込">
+                <span>📂</span><span class="hidden sm:inline">読込</span>
+                <input type="file" accept=".json" onchange="loadProjectJson(event)" class="hidden">
             </label>
-
-            <!-- 中身クリアボタン -->
-            <button onclick="openClearModal()" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-rose-900/70 text-slate-200 hover:text-rose-200 border border-slate-600 hover:border-rose-500/50 flex items-center gap-1.5 transition">
-                <i class="fa-solid fa-eraser"></i>
-                <span>クリア</span>
+            <button onclick="clearAllData()" class="px-2.5 py-1.5 bg-slate-700 hover:bg-rose-700 text-white rounded-lg text-xs font-bold transition flex items-center gap-1" title="入力内容をリセット">
+                <span>🧹</span><span class="hidden sm:inline">クリア</span>
             </button>
-
-            <!-- Gemini API設定ボタン -->
-            <button onclick="openApiModal()" id="api-status-btn" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-600 flex items-center gap-1.5 transition">
-                <i class="fa-solid fa-key text-amber-400"></i>
-                <span id="api-status-text">Gemini API設定</span>
+            <button onclick="openApiModal()" id="btn-api-status" class="px-2.5 py-1.5 bg-slate-700 hover:bg-slate-600 text-amber-300 border border-amber-500/40 rounded-lg text-xs font-bold transition flex items-center gap-1">
+                <span>🔑</span><span>Gemini API設定</span>
             </button>
-
-            <!-- PDF保存・印刷ボタン -->
-            <button onclick="printToPdf()" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-white shadow flex items-center gap-1.5 transition">
-                <i class="fa-solid fa-file-pdf"></i>
-                <span>PDFに保存</span>
+            <button onclick="downloadCleanPdf()" class="px-3.5 py-1.5 bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-white rounded-lg text-xs font-bold shadow transition flex items-center gap-1.5">
+                <span>📄</span><span>PDFに保存</span>
             </button>
         </div>
     </header>
 
-    <!-- =====================================================================
-         メインワークスペース（左：入力＆タロットAIパネル / 右：プレビュー＆PDF・Canva出力）
-         ===================================================================== -->
-    <div id="workspace-wrapper" class="flex-1 flex flex-col lg:flex-row lg:overflow-hidden">
+    <!-- メインワークスペース -->
+    <div class="flex-1 flex flex-col md:flex-row md:overflow-hidden">
 
-        <!-- 左パネル：編集・構成・タロットAIツール -->
-        <aside class="w-full lg:w-[440px] xl:w-[480px] bg-white border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col lg:h-full shrink-0 z-10 shadow-sm">
-            <!-- 左パネル内サブタブ -->
-            <div class="flex border-b border-slate-200 bg-slate-50 px-2 pt-2 gap-1 shrink-0 overflow-x-auto">
-                <button onclick="switchEditorTab('bulk')" id="tab-bulk" class="editor-tab px-2.5 py-2 text-xs font-bold rounded-t-lg border-t border-x border-slate-200 bg-white text-indigo-600 whitespace-nowrap">
-                    <i class="fa-solid fa-file-lines mr-1"></i>鑑定文を貼り付け
+        <!-- 左パネル：入力＆編集コントロール -->
+        <aside class="no-print w-full md:w-[440px] lg:w-[470px] bg-white border-b md:border-b-0 md:border-r border-slate-200 flex flex-col shrink-0 z-20">
+            <!-- タブ切り替え -->
+            <div class="flex border-b border-slate-200 bg-slate-50 text-xs font-bold overflow-x-auto shrink-0">
+                <button onclick="switchTab('paste')" id="tab-paste" class="tab-btn flex-1 py-3 px-2 border-b-2 border-indigo-600 text-indigo-700 bg-white whitespace-nowrap">
+                    📄 鑑定文を貼り付け
                 </button>
-                <button onclick="switchEditorTab('pages')" id="tab-pages" class="editor-tab px-2.5 py-2 text-xs font-bold rounded-t-lg text-slate-500 hover:text-slate-800 whitespace-nowrap">
-                    <i class="fa-solid fa-book-open mr-1"></i>ページ別微調整
+                <button onclick="switchTab('pages')" id="tab-pages" class="tab-btn flex-1 py-3 px-2 border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">
+                    📖 ページ別微調整
                 </button>
-                <button onclick="switchEditorTab('tarot')" id="tab-tarot" class="editor-tab px-2.5 py-2 text-xs font-bold rounded-t-lg text-slate-500 hover:text-slate-800 whitespace-nowrap flex items-center gap-1">
-                    <span>🔮</span>タロット画像AI
+                <button onclick="switchTab('tarot')" id="tab-tarot" class="tab-btn flex-1 py-3 px-2 border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">
+                    🔮 タロット画像AI
                 </button>
-                <button onclick="switchEditorTab('meta')" id="tab-meta" class="editor-tab px-2.5 py-2 text-xs font-bold rounded-t-lg text-slate-500 hover:text-slate-800 whitespace-nowrap">
-                    <i class="fa-solid fa-sliders mr-1"></i>表紙・楽曲設定
+                <button onclick="switchTab('settings')" id="tab-settings" class="tab-btn flex-1 py-3 px-2 border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">
+                    ⚙️ 表紙・楽曲設定
                 </button>
             </div>
 
-            <!-- タブ1：一括貼り付け＆自動ページ反映 -->
-            <div id="panel-bulk" class="p-4 flex-1 overflow-y-auto space-y-3.5">
-                <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-950 space-y-1.5">
-                    <div class="font-bold flex items-center justify-between">
-                        <span><i class="fa-solid fa-check-circle text-emerald-600 mr-1"></i>「=== 【P.1】 タイトル ===」形式に完全対応</span>
-                        <span id="total-char-count" class="bg-white px-2 py-0.5 rounded-full text-emerald-700 font-mono border border-emerald-200">0 文字</span>
+            <!-- タブ1：一括鑑定文貼り付け -->
+            <div id="panel-paste" class="tab-panel p-4 flex-1 flex flex-col md:overflow-y-auto space-y-3">
+                <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-900">
+                    <div class="flex items-center justify-between font-bold mb-1">
+                        <span>✅ 「=== 【P.1】タイトル ===」形式に完全対応</span>
+                        <span id="total-char-badge" class="bg-emerald-600 text-white px-2 py-0.5 rounded-full text-[11px]">0 文字</span>
                     </div>
-                    <p class="text-[11px] text-emerald-800 leading-relaxed">
-                        お手持ちの鑑定書をそのまま貼り付けて下のボタンを押すだけで、<strong>P.1〜P.14の見出しと本文を自動で分離し、ページをまたがずピタッと配置</strong>します。
+                    <p class="text-[11px] leading-relaxed text-emerald-800">
+                        お手持ちの鑑定書をそのまま貼り付けて下のボタンを押すだけで、見出しと本文を自動で分離し、ページをまたがずピタッと配置します。
                     </p>
                 </div>
 
-                <!-- クイック操作バー -->
-                <div class="flex flex-wrap gap-2">
-                    <button onclick="loadSampleData()" class="flex-1 text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-2 rounded-lg transition flex items-center justify-center gap-1.5">
-                        <i class="fa-solid fa-sparkles text-amber-500"></i> サンプルを読込
+                <div class="flex gap-2">
+                    <button onclick="loadSampleReading()" class="flex-1 py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition">
+                        サンプルを読込
                     </button>
-                    <button onclick="openClearModal()" class="text-xs bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold px-3 py-2 rounded-lg transition flex items-center justify-center gap-1.5">
-                        <i class="fa-solid fa-trash-can"></i> 中身をクリア
+                    <button onclick="clearPasteBox()" class="py-2 px-3 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg text-xs font-bold transition">
+                        🗑️ 中身をクリア
                     </button>
                 </div>
 
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">鑑定書テキスト（ここにそのまま貼り付け）</label>
-                    <textarea id="bulk-input" rows="12" oninput="updateBulkCharCount()" placeholder="=== 【P.1】 表紙・プロローグ ===&#10;ネロリの小部屋へようこそ...&#10;&#10;=== 【P.2】 第1章：魂の本質... ===&#10;..." class="w-full p-3 text-xs leading-relaxed border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"></textarea>
+                <div class="flex-1 flex flex-col min-h-[220px]">
+                    <label class="text-xs font-bold text-slate-700 mb-1">鑑定書テキスト（ここにそのまま貼り付け）</label>
+                    <textarea id="bulk-reading-input" oninput="updateBulkCharCount()" placeholder="=== 【P.1】表紙・プロローグ ===&#10;&#10;ここに鑑定文を貼り付けてください..." class="flex-1 w-full p-3 border border-slate-300 rounded-xl text-xs leading-relaxed focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none resize-none font-sans"></textarea>
                 </div>
 
-                <!-- メイン反映ボタン（迷わない1本化） -->
-                <button onclick="parseAndApplyReadingText()" class="w-full py-3 px-4 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs font-bold rounded-xl shadow-md flex items-center justify-center gap-2 transition">
-                    <i class="fa-solid fa-wand-magic-sparkles"></i> 鑑定文をページごとに反映する（書式ズレ防止）
+                <button onclick="parseAndApplyReadingText()" class="w-full py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-bold shadow-md transition flex items-center justify-center gap-2">
+                    <span>🪄</span><span>鑑定文をページごとに反映する（書式ズレ防止）</span>
                 </button>
 
-                <div class="flex items-center justify-between pt-1">
-                    <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
-                        <input type="checkbox" id="hide-empty-pages" checked onchange="renderAllPages()" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                        <span>文章が入っていない空白ページは非表示にする</span>
-                    </label>
-                </div>
+                <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer pt-1">
+                    <input type="checkbox" id="hide-empty-pages" checked onchange="renderAllPages()" class="rounded text-indigo-600 focus:ring-indigo-500">
+                    <span>文章が入っていない空白ページは非表示にする</span>
+                </label>
             </div>
 
-            <!-- タブ2：ページ別微調整（1P〜14P） -->
-            <div id="panel-pages" class="p-4 flex-1 overflow-y-auto space-y-4 hidden">
-                <div class="flex items-center justify-between">
-                    <label class="text-xs font-bold text-slate-700">編集するページを選択</label>
-                    <select id="page-selector" onchange="renderSinglePageEditor()" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-semibold focus:ring-2 focus:ring-indigo-500 outline-none">
-                        <!-- JSで1〜14ページを生成 -->
-                    </select>
+            <!-- タブ2：ページ別微調整（Canvaコピー対応） -->
+            <div id="panel-pages" class="tab-panel hidden p-4 flex-1 md:overflow-y-auto space-y-3">
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900">
+                    <p class="font-bold mb-0.5">📋 Canva貼り付け＆1ページずつの微調整</p>
+                    <p class="text-[11px] text-amber-800">各ページの「見出し」と「本文」を個別に編集したり、ワンクリックでCanva用にコピーできます。</p>
                 </div>
-
-                <div id="single-page-editor-fields" class="space-y-3">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-600 mb-1">章タイトル / 見出し</label>
-                        <input type="text" id="edit-page-title" oninput="saveSinglePageEdit()" class="w-full p-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-600 mb-1">サブタイトル / キーワード</label>
-                        <input type="text" id="edit-page-subtitle" oninput="saveSinglePageEdit()" class="w-full p-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
-                    </div>
-                    <div>
-                        <div class="flex justify-between items-center mb-1">
-                            <label class="text-xs font-bold text-slate-600">本文（目安：750〜1,050文字）</label>
-                            <span id="single-page-chars" class="text-[11px] font-mono text-slate-500">0 文字</span>
-                        </div>
-                        <textarea id="edit-page-body" rows="13" oninput="saveSinglePageEdit()" class="w-full p-3 text-xs leading-relaxed border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
-                    </div>
-                </div>
+                <div id="page-editors-container" class="space-y-3"></div>
             </div>
 
-            <!-- タブ3：タロット画像読み込み＆3ブランド別AIリーディング -->
-            <div id="panel-tarot" class="p-4 flex-1 overflow-y-auto space-y-3.5 hidden">
-                <div class="bg-purple-50 border border-purple-200 rounded-xl p-3 text-xs text-purple-900 space-y-1">
-                    <div class="font-bold flex items-center justify-between">
-                        <span>🔮 タロット写真AIリーディング</span>
-                        <span id="tarot-brand-badge" class="px-2 py-0.5 rounded-full bg-white text-purple-700 text-[10px] font-bold border border-purple-200">ネロリの小部屋モード</span>
-                    </div>
-                    <p class="text-[11px] text-purple-700 leading-relaxed">
-                        展開したタロットカードの写真と「占いの内容・相談テーマ」を入れると、Geminiが絵柄と正逆を読み取り、選択中ブランドの口調で鑑定結果を作成します。
+            <!-- タブ3：タロット画像AI鑑定 -->
+            <div id="panel-tarot" class="tab-panel hidden p-4 flex-1 md:overflow-y-auto space-y-3">
+                <div class="bg-purple-50 border border-purple-200 rounded-xl p-3 text-xs text-purple-900">
+                    <p class="font-bold mb-1">🔮 ケルト十字タロット写真 ➔ 自動3ページ鑑定書化</p>
+                    <p class="text-[11px] text-purple-800 leading-relaxed">
+                        展開したタロットカードの写真をアップロードすると、AIがカード名・正逆位置を読み取り、<strong>「P.15（展開写真＆導入扉）」「P.16（1〜5枚目解説）」「P.17（6〜10枚目＋総合助言）」</strong>の3ページを自動作成します。
                     </p>
                 </div>
 
-                <!-- タロット画像アップロード枠 -->
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">1. タロットカードの写真をアップロード</label>
-                    <label for="tarot-image-input" class="block border-2 border-dashed border-slate-300 hover:border-purple-400 rounded-xl p-3 text-center cursor-pointer transition bg-slate-50 hover:bg-purple-50/40">
-                        <input type="file" id="tarot-image-input" accept="image/*" onchange="handleTarotImageUpload(event)" class="hidden">
-                        <div id="tarot-upload-placeholder" class="py-3 space-y-1">
-                            <i class="fa-solid fa-camera-retro text-2xl text-purple-400"></i>
-                            <p class="text-xs font-bold text-slate-600">クリックしてタロット画像を選択</p>
-                            <p class="text-[10px] text-slate-400">1枚引き・3枚引き・ヘキサグラム等の写真に対応</p>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">① タロット展開写真を選択</label>
+                    <label class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-purple-300 rounded-xl bg-purple-50/40 hover:bg-purple-50 cursor-pointer transition overflow-hidden relative">
+                        <img id="tarot-upload-preview" class="hidden w-full h-full object-contain p-1">
+                        <div id="tarot-upload-placeholder" class="text-center p-3">
+                            <span class="text-2xl block mb-1">📸</span>
+                            <span class="text-xs font-bold text-purple-700">タップしてタロット写真を選択</span>
+                            <span class="text-[10px] text-slate-500 block mt-0.5">JPG / PNG / WebP対応</span>
                         </div>
-                        <div id="tarot-preview-wrapper" class="hidden relative">
-                            <img id="tarot-image-preview" src="" alt="タロットカードプレビュー" class="max-h-40 mx-auto rounded-lg shadow-sm object-contain">
-                            <button type="button" onclick="clearTarotImage(event)" class="mt-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-800 text-white text-[10px] hover:bg-rose-600 transition">
-                                <i class="fa-solid fa-xmark"></i> 画像を削除
-                            </button>
-                        </div>
+                        <input type="file" accept="image/*" onchange="handleTarotImageUpload(event)" class="hidden">
                     </label>
                 </div>
 
-                <!-- 占いの内容・テーマ入力 -->
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">2. 占いの内容・相談テーマ（スプレッドの意味など）</label>
-                    <textarea id="tarot-context-input" rows="3" placeholder="例：現在の片思いの相手との今後の展開について3枚引き（過去・現在・未来）で占いました。／現在の心のブロックを外すためのアドバイスカードです。" class="w-full p-2.5 text-xs leading-relaxed border border-slate-300 rounded-xl focus:ring-2 focus:ring-purple-500 outline-none"></textarea>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">② ご相談内容・テーマ（任意）</label>
+                    <textarea id="tarot-question-input" rows="2" placeholder="例：今後の仕事の方向性と、心を整えるためのメッセージを知りたいです。" class="w-full p-2.5 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-purple-500 outline-none"></textarea>
                 </div>
 
-                <!-- 生成実行ボタン -->
-                <button onclick="generateTarotReadingWithGemini()" class="w-full py-2.5 px-4 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white text-xs font-bold rounded-xl shadow flex items-center justify-center gap-2 transition">
-                    <i class="fa-solid fa-sparkles"></i>
-                    <span>画像を読み込んでタロット鑑定を生成</span>
+                <button onclick="generateTarotReading()" id="btn-generate-tarot" class="w-full py-3 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-xl text-xs font-bold shadow-md transition flex items-center justify-center gap-2">
+                    <span>✨</span><span>AIでタロット鑑定文を生成する（P.15〜P.17）</span>
                 </button>
 
-                <!-- 生成されたタロット鑑定結果 -->
-                <div class="pt-1 border-t border-slate-200 space-y-2">
+                <div id="tarot-result-box" class="hidden space-y-2 pt-2 border-t border-slate-200">
                     <div class="flex items-center justify-between">
-                        <label class="text-xs font-bold text-slate-700">3. 生成されたタロット鑑定文</label>
-                        <span id="tarot-result-chars" class="text-[11px] font-mono text-slate-500">0 文字</span>
-                    </div>
-                    <textarea id="tarot-result-output" rows="7" oninput="document.getElementById('tarot-result-chars').textContent = this.value.length + ' 文字'" placeholder="ここに選択したブランド（ネロリの小部屋／イハネ／ハルカ）の口調でタロット鑑定文が出力されます..." class="w-full p-2.5 text-xs leading-relaxed border border-slate-300 rounded-xl bg-slate-50 focus:bg-white focus:ring-2 focus:ring-purple-500 outline-none"></textarea>
-
-                    <div class="grid grid-cols-2 gap-2">
-                        <button onclick="copyTarotResultOnly()" class="py-2 px-3 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 transition">
-                            <i class="fa-regular fa-copy"></i> 結果だけコピー
-                        </button>
-                        <button onclick="applyTarotToPages()" class="py-2 px-3 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg flex items-center justify-center gap-1.5 transition">
-                            <i class="fa-solid fa-file-import"></i> 15〜17Pに反映
+                        <span class="text-xs font-bold text-slate-700">生成されたタロット鑑定文</span>
+                        <button onclick="applyTarotToPages()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold shadow transition">
+                            📥 15〜17Pに反映
                         </button>
                     </div>
+                    <textarea id="tarot-generated-text" rows="10" class="w-full p-2.5 border border-slate-300 rounded-xl text-xs leading-relaxed bg-slate-50 font-sans"></textarea>
                 </div>
             </div>
 
-            <!-- タブ4：表紙・ブランド固有設定（イハネの楽曲・歌詞含む） -->
-            <div id="panel-meta" class="p-4 flex-1 overflow-y-auto space-y-4 hidden">
+            <!-- タブ4：表紙・ブランド・楽曲設定 -->
+            <div id="panel-settings" class="tab-panel hidden p-4 flex-1 md:overflow-y-auto space-y-4">
                 <div class="space-y-3">
-                    <h3 class="text-xs font-bold text-slate-700 border-b pb-1">基本表紙情報</h3>
+                    <h3 class="text-xs font-bold text-slate-800 border-b pb-1">📖 表紙・ヘッダー基本設定</h3>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">鑑定書タイトル</label>
-                        <input type="text" id="meta-title" value="星とサビアンが紡ぐ 魂の羅針盤" oninput="updateStateFromInputs()" class="w-full p-2 text-xs border border-slate-300 rounded-lg">
+                        <label class="block text-xs font-bold text-slate-600 mb-1">お客様のお名前（敬称付き推奨）</label>
+                        <input type="text" id="setting-client-name" value="サンプル 様" oninput="updateSettings()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">サブタイトル</label>
-                        <input type="text" id="meta-subtitle" value="〜 あなたの個性・才能・愛の軌跡 〜" oninput="updateStateFromInputs()" class="w-full p-2 text-xs border border-slate-300 rounded-lg">
+                        <label class="block text-xs font-bold text-slate-600 mb-1">鑑定書メインタイトル（P.1表紙）</label>
+                        <input type="text" id="setting-main-title" value="星とサビアンが紡ぐ 魂の羅針盤" oninput="updateSettings()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs">
                     </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">お客様のお名前</label>
-                            <input type="text" id="meta-client" value="サンプル 様" oninput="updateStateFromInputs()" class="w-full p-2 text-xs border border-slate-300 rounded-lg">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">鑑定日</label>
-                            <input type="text" id="meta-date" value="2026年11月24日" oninput="updateStateFromInputs()" class="w-full p-2 text-xs border border-slate-300 rounded-lg">
-                        </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">ブランド署名（ヘッダー・フッター表記）</label>
+                        <input type="text" id="setting-brand-subtitle" value="ネロリの小部屋 〜アロマと占いの部屋〜" oninput="updateSettings()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">鑑定日（右下フッター表記）</label>
+                        <input type="text" id="setting-date" value="" oninput="updateSettings()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs">
                     </div>
                 </div>
 
-                <!-- ネロリの小部屋専用フィールド -->
-                <div id="brand-meta-neroli" class="space-y-3 pt-2 border-t border-slate-200">
-                    <h3 class="text-xs font-bold text-emerald-700 flex items-center gap-1">🌿 ネロリの小部屋・アロマ処方</h3>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">お守りブレンド精油（表紙に表示）</label>
-                        <input type="text" id="meta-neroli-aroma" value="ネロリ × ベルガモット × サンダルウッド" oninput="updateStateFromInputs()" class="w-full p-2 text-xs border border-slate-300 rounded-lg">
+                <!-- イハネ専用：イメージソング歌詞AI生成 -->
+                <div class="bg-sky-50 border border-sky-200 rounded-xl p-3.5 space-y-2.5">
+                    <div class="flex items-center gap-1.5 text-sky-900 font-bold text-xs">
+                        <span>🎵</span><span>イハネ専用：イメージソング歌詞AI生成</span>
                     </div>
-                </div>
-
-                <!-- イハネ専用フィールド（楽曲・歌詞） -->
-                <div id="brand-meta-ihane" class="space-y-3 pt-2 border-t border-slate-200 hidden">
-                    <div class="flex items-center justify-between">
-                        <h3 class="text-xs font-bold text-indigo-700 flex items-center gap-1">🎵 イハネ・テーマ楽曲＆歌詞（13ページ目）</h3>
-                        <button onclick="generateLyricsWithGemini()" class="text-[11px] bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 py-1 rounded-md font-bold flex items-center gap-1">
-                            <i class="fa-solid fa-music"></i> AIで歌詞生成
+                    <p class="text-[11px] text-sky-800 leading-relaxed">
+                        現在の鑑定文の内容をもとに、お客様だけのオリジナルイメージソング歌詞を生成し、P.14に配置できます。
+                    </p>
+                    <button onclick="generateIhaneLyrics()" id="btn-generate-lyrics" class="w-full py-2.5 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-bold shadow transition">
+                        🎼 鑑定文からイメージソング歌詞を生成
+                    </button>
+                    <div id="lyrics-result-area" class="hidden space-y-2">
+                        <textarea id="generated-lyrics-text" rows="7" class="w-full p-2 border border-sky-300 rounded-lg text-xs bg-white"></textarea>
+                        <button onclick="applyLyricsToP14()" class="w-full py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold">
+                            📥 P.14（最終ページ）に歌詞を反映
                         </button>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">楽曲タイトル</label>
-                        <input type="text" id="meta-ihane-song-title" value="星屑のプレリュード（Prelude of Stardust）" oninput="updateStateFromInputs()" class="w-full p-2 text-xs border border-slate-300 rounded-lg">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">曲調・イメージ楽器</label>
-                        <input type="text" id="meta-ihane-song-style" value="夜明けのハープと静かなピアノ、432Hzの癒やしの旋律" oninput="updateStateFromInputs()" class="w-full p-2 text-xs border border-slate-300 rounded-lg">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">オリジナル歌詞（13ページ目に掲載）</label>
-                        <textarea id="meta-ihane-lyrics" rows="7" oninput="updateStateFromInputs()" class="w-full p-2.5 text-xs leading-relaxed border border-slate-300 rounded-lg">夜空に散らばる　小さな光の粒
-まだ名前のない　あなたの物語
-そっと耳を澄ませば　聴こえてくるメロディ
-迷いさえも　美しい和音に変わるから
-
-巡る星たちの　導くままに
-あなただけの音色を　奏でてゆこう</textarea>
-                    </div>
-                </div>
-
-                <!-- 占い師ハルカ専用フィールド -->
-                <div id="brand-meta-haruka" class="space-y-3 pt-2 border-t border-slate-200 hidden">
-                    <h3 class="text-xs font-bold text-pink-600 flex items-center gap-1">💖 AI専属占い師ハルカ・メッセージ設定</h3>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">ハルカからの一言キャッチコピー（表紙に表示）</label>
-                        <input type="text" id="meta-haruka-tagline" value="あなたの恋と心の波長、ハルカがいつでもそばで受け止めるね♡" oninput="updateStateFromInputs()" class="w-full p-2 text-xs border border-slate-300 rounded-lg">
                     </div>
                 </div>
             </div>
         </aside>
 
-        <!-- 右パネル：14ページ・PDF＆Canva用プレビューエリア -->
-        <main class="flex-1 bg-slate-200/80 overflow-x-hidden overflow-y-auto p-3 sm:p-8 relative min-h-[75vh] lg:min-h-0" id="preview-scroll-area">
-            <!-- ズーム＆ガイドバー -->
-            <div id="zoom-bar" class="sticky top-0 z-10 flex justify-center mb-4 sm:mb-5 pointer-events-none no-print">
-                <div class="bg-white/95 backdrop-blur border border-slate-300 shadow-md rounded-full px-3 sm:px-4 py-1.5 flex items-center gap-2 sm:gap-3 pointer-events-auto text-xs">
-                    <span class="font-bold text-slate-700 truncate max-w-[190px] sm:max-w-none"><i class="fa-solid fa-file-pdf text-rose-500 mr-1.5"></i>「PDFに保存」でA4・1ページずつ出力</span>
-                    <div class="h-3.5 w-[1px] bg-slate-300"></div>
-                    <button onclick="changeZoom(-0.1)" class="w-6 h-6 rounded-full hover:bg-slate-100 flex items-center justify-center font-bold">-</button>
-                    <span id="zoom-label" class="font-mono font-bold w-10 text-center">80%</span>
-                    <button onclick="changeZoom(0.1)" class="w-6 h-6 rounded-full hover:bg-slate-100 flex items-center justify-center font-bold">+</button>
+        <!-- 右パネル：A4プレビューエリア -->
+        <main class="flex-1 bg-slate-200/90 flex flex-col md:overflow-hidden relative">
+            <!-- プレビュー操作バー -->
+            <div class="no-print bg-white/95 backdrop-blur border-b border-slate-300 px-3 py-2 flex items-center justify-between gap-2 z-10 shrink-0">
+                <div class="flex items-center gap-1.5 text-xs text-slate-600">
+                    <button onclick="downloadCleanPdf()" class="inline-flex items-center gap-1 bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 py-1 rounded-lg font-bold text-[11px] shadow-sm transition">
+                        <span>📄</span><span>PDF保存</span>
+                    </button>
+                    <span class="hidden sm:inline text-[11px] text-slate-500">URL・白紙なしのA4データが出力されます</span>
+                </div>
+                <div class="flex items-center gap-1 bg-slate-100 px-2 py-1 rounded-full border border-slate-300">
+                    <button onclick="changeZoom(-0.1)" class="w-6 h-6 rounded-full hover:bg-slate-200 font-bold text-slate-700 flex items-center justify-center">−</button>
+                    <span id="zoom-label" class="text-xs font-bold text-slate-700 w-10 text-center">85%</span>
+                    <button onclick="changeZoom(0.1)" class="w-6 h-6 rounded-full hover:bg-slate-200 font-bold text-slate-700 flex items-center justify-center">＋</button>
+                    <button onclick="adjustAutoZoomForScreen()" class="px-1.5 py-0.5 text-[10px] font-bold text-indigo-600 hover:bg-indigo-50 rounded">自動</button>
                 </div>
             </div>
 
-            <!-- 14ページがレンダリングされるコンテナ -->
-            <div id="pages-container" class="origin-top transition-transform duration-200 pb-16 mx-auto" style="transform: scale(0.8);">
-                <!-- JSでページDOMを生成 -->
+            <!-- 用紙スクロール領域（中央配置ラッパー付き） -->
+            <div id="preview-scroll-area" class="flex-1 overflow-y-auto overflow-x-auto p-3 md:p-8 flex justify-center items-start">
+                <div id="pages-zoom-wrapper" class="relative shrink-0 mx-auto">
+                    <div id="pages-preview-container" class="origin-top-left transition-transform duration-150">
+                        <!-- JSでA4ページが描画されます -->
+                    </div>
+                </div>
             </div>
         </main>
     </div>
 
-    <!-- =====================================================================
-         Gemini API キー設定モーダル
-         ===================================================================== -->
-    <div id="api-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
-            <div class="flex items-center justify-between border-b pb-3">
-                <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
-                    <i class="fa-solid fa-key text-amber-500"></i>
-                    <span>Gemini API キー設定</span>
-                </h3>
-                <button onclick="closeApiModal()" class="text-slate-400 hover:text-slate-600">
-                    <i class="fa-solid fa-xmark text-lg"></i>
+    <!-- PDF保存完了／モバイルフォールバックモーダル -->
+    <div id="pdf-download-modal" class="no-print hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4 text-center">
+            <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl mx-auto">
+                📄
+            </div>
+            <div>
+                <h3 class="text-base font-bold text-slate-800">PDFの準備ができました！</h3>
+                <p id="pdf-modal-desc" class="text-xs text-slate-600 mt-1 leading-relaxed">
+                    自動保存が始まらない場合は、下のボタンからPDFを開いて「共有 ➔ ファイルに保存」を選んでください。
+                </p>
+            </div>
+            <div class="space-y-2">
+                <a id="pdf-direct-link" href="#" download="鑑定書.pdf" target="_blank" rel="noopener" class="block w-full py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold shadow">
+                    📥 PDFを開く / 保存する
+                </a>
+                <button id="pdf-share-btn" onclick="shareGeneratedPdf()" class="hidden w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow">
+                    📤 共有メニューで保存（iPhone / Android）
+                </button>
+                <button onclick="closePdfModal()" class="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold">
+                    閉じる
                 </button>
             </div>
-            <p class="text-xs text-slate-600 leading-relaxed">
-                Google AI Studio 等で取得した Gemini API キーを入力してください。キーはお使いのブラウザ内（localStorage）にのみ保存され、タロット画像AI鑑定や歌詞生成に使用されます。
-            </p>
-            <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">API キー（AIza... または AQ...）</label>
-                <div class="relative">
-                    <input type="password" id="gemini-api-key-input" placeholder="AIzaSy... / AQ..." class="w-full p-2.5 pr-10 text-xs font-mono text-slate-900 bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
-                    <button type="button" onclick="toggleApiKeyVisibility()" title="キーを表示/非表示" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">
-                        <i id="api-key-eye-icon" class="fa-regular fa-eye"></i>
-                    </button>
-                </div>
-            </div>
-            <div class="flex justify-between items-center pt-2">
-                <button onclick="clearApiKey()" class="text-xs text-rose-600 hover:underline font-semibold">キーを削除</button>
-                <div class="flex gap-2">
-                    <button onclick="closeApiModal()" class="px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl">キャンセル</button>
-                    <button onclick="saveApiKey()" class="px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-500 rounded-xl shadow">保存する</button>
-                </div>
-            </div>
         </div>
     </div>
 
-    <!-- =====================================================================
-         中身クリア確認モーダル
-         ===================================================================== -->
-    <div id="clear-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
-        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
-            <div class="flex items-center gap-2.5 text-rose-600">
-                <div class="w-9 h-9 rounded-full bg-rose-100 flex items-center justify-center shrink-0">
-                    <i class="fa-solid fa-eraser"></i>
-                </div>
-                <h3 class="text-base font-bold text-slate-800">中身をすべてクリアしますか？</h3>
+    <!-- Gemini API設定モーダル -->
+    <div id="api-modal" class="no-print hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b pb-3">
+                <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                    <span>🔑</span><span>Gemini APIキー設定</span>
+                </h2>
+                <button onclick="closeApiModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold">✕</button>
             </div>
             <p class="text-xs text-slate-600 leading-relaxed">
-                入力欄の鑑定テキストや各ページの本文、タロット画像をすべて空の状態にリセットします。（Gemini APIキーは保持されます）
+                Google AI Studio または Google Cloud で発行した Gemini APIキー（<code class="bg-slate-100 px-1 rounded">AIza...</code> または <code class="bg-slate-100 px-1 rounded">AQ....</code>）を入力してください。ブラウザ内に安全に保存されます。
             </p>
+            <div class="relative">
+                <input type="password" id="gemini-api-key-input" placeholder="AIzaSy... または AQ...." class="w-full pr-12 pl-3 py-2.5 border border-slate-300 rounded-xl text-xs text-slate-900 bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                <button type="button" onclick="toggleApiKeyVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800 text-xs font-bold">
+                    👁️
+                </button>
+            </div>
             <div class="flex justify-end gap-2 pt-2">
-                <button onclick="closeClearModal()" class="px-4 py-2 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl">キャンセル</button>
-                <button onclick="executeClearAll()" class="px-4 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-500 rounded-xl shadow">すべてクリアする</button>
+                <button onclick="closeApiModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold">キャンセル</button>
+                <button onclick="saveGeminiApiKey()" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold shadow">保存する</button>
             </div>
         </div>
     </div>
 
-    <!-- AI処理中オーバーレイ -->
-    <div id="loading-overlay" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
-        <div class="bg-white rounded-2xl p-6 max-w-xs w-full text-center space-y-3 shadow-2xl">
-            <div class="w-12 h-12 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mx-auto"></div>
-            <p id="loading-message" class="text-sm font-bold text-slate-800">Gemini AIがリーディング中...</p>
-            <p class="text-xs text-slate-500">ブランドの世界観に合わせて文章を紡いでいます</p>
+    <!-- リセット確認モーダル（confirm()不使用） -->
+    <div id="reset-modal" class="no-print hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+            <h3 class="text-base font-bold text-slate-800">🧹 入力内容のリセット</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">
+                入力中の鑑定文やタロット画像をすべて初期状態に戻しますか？
+            </p>
+            <div class="flex justify-end gap-2">
+                <button onclick="document.getElementById('reset-modal').classList.add('hidden')" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold">キャンセル</button>
+                <button onclick="executeClearAllData()" class="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-bold">リセットする</button>
+            </div>
         </div>
     </div>
 
-    <!-- 通知トースト -->
-    <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white text-xs font-bold px-4 py-3 rounded-xl shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 z-50 flex items-center gap-2">
-        <i class="fa-solid fa-circle-check text-emerald-400"></i>
-        <span id="toast-text">完了しました</span>
+    <!-- ローディングオーバーレイ -->
+    <div id="loading-overlay" class="no-print hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex flex-col items-center justify-center text-white p-4">
+        <div class="w-12 h-12 border-4 border-white/30 border-t-amber-400 rounded-full animate-spin mb-4"></div>
+        <p id="loading-message" class="text-sm font-bold tracking-wide text-center">処理中...</p>
     </div>
 
-    <!-- =====================================================================
-         アプリケーションロジック (JavaScript)
-         ===================================================================== -->
-    <script>
-        // アプリ全体の状態管理
-        let currentBrand = 'neroli';
-        let currentZoom = 0.80;
-        let tarotImageBase64 = null;
-        let tarotImageMimeType = null;
-        let tarotImageDataUrl = null;
-        const STORAGE_KEY = 'astrology_studio_autosave_v1';
+    <!-- トースト通知 -->
+    <div id="toast-banner" class="no-print fixed bottom-5 right-5 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl text-xs font-bold z-50 transform translate-y-20 opacity-0 transition-all duration-300"></div>
 
-        let metaData = {
-            title: '星とサビアンが紡ぐ 魂の羅針盤',
-            subtitle: '〜 あなたの個性・才能・愛の軌跡 〜',
-            client: 'サンプル 様',
-            date: '2026年11月24日',
-            neroliAroma: 'ネロリ × ベルガモット × サンダルウッド',
-            ihaneSongTitle: '星屑のプレリュード（Prelude of Stardust）',
-            ihaneSongStyle: '夜明けのハープと静かなピアノ、432Hzの癒やしの旋律',
-            ihaneLyrics: '夜空に散らばる　小さな光の粒\nまだ名前のない　あなたの物語\nそっと耳を澄ませば　聴こえてくるメロディ\n迷いさえも　美しい和音に変わるから\n\n巡る星たちの　導くままに\nあなただけの音色を　奏でてゆこう',
-            harukaTagline: 'あなたの恋と心の波長、ハルカがいつでもそばで受け止めるね♡'
+    <script>
+        // --- 状態管理 ---
+        let currentBrand = 'neroli';
+        let currentZoom = 0.85;
+        let tarotImageBase64 = '';
+        let tarotImageMime = 'image/jpeg';
+        let lastGeneratedPdfBlob = null;
+        let lastGeneratedPdfUrl = '';
+        let lastGeneratedPdfFilename = '鑑定書.pdf';
+
+        const BRAND_PRESETS = {
+            neroli: {
+                subtitle: 'ネロリの小部屋 〜アロマと占いの部屋〜',
+                title: '星とサビアンが紡ぐ 魂の羅針盤',
+                themeClass: 'theme-neroli'
+            },
+            ihane: {
+                subtitle: 'イハネ 〜魂の音色と星の旋律〜',
+                title: 'あなたの魂が奏でる オーダーメイド星詠み譜',
+                themeClass: 'theme-ihane'
+            },
+            haruka: {
+                subtitle: 'AI専属占い師ハルカ 〜心に寄り添う星とタロット〜',
+                title: '運命を優しく照らす あなただけの特別鑑定書',
+                themeClass: 'theme-haruka'
+            }
         };
 
-        // 17ページ分のデフォルト章構成（P.1〜P.14：占星術 / P.15：タロット写真＆導入扉 / P.16〜P.17：ケルト十字解説2ページ）
-        let pagesData = Array.from({ length: 17 }, (_, i) => {
-            const pageNumber = i + 1;
-            const defaultTitles = {
-                1: { title: '表紙・プロローグ', subtitle: 'あなたの星の地図を開く前に' },
-                2: { title: '第1章：魂の本質と持って生まれた才能 ①', subtitle: '太陽と水星が示すあなたの光' },
-                3: { title: '第1章：魂の本質と持って生まれた才能 ②', subtitle: '月と金星が示す心の安心感と魅力' },
-                4: { title: '第1章：魂の本質と持って生まれた才能 ③', subtitle: '火星と木星が広げる情熱と幸運の扉' },
-                5: { title: '第1章：魂の本質と持って生まれた才能 ④', subtitle: '土星・外惑星が授ける深い智慧と使命' },
-                6: { title: '第1章：魂の本質と持って生まれた才能 ⑤', subtitle: 'ドラゴンヘッド＆テイルが示す今世の物語' },
-                7: { title: '第1章：魂の本質と持って生まれた才能 ⑥', subtitle: '天体のアスペクトが織りなす才能のハーモニー' },
-                8: { title: '第2章：現在進行形の内面テーマ ①', subtitle: 'プログレスの太陽と月が照らす「今の心の季節」' },
-                9: { title: '第2章：現在進行形の内面テーマ ②', subtitle: 'これからの転機と魂の成長サイクル' },
-                10: { title: '第3章：人間関係・愛と絆の星の配置 ①', subtitle: '大切な人との共鳴と心の距離感' },
-                11: { title: '第3章：人間関係・愛と絆の星の配置 ②', subtitle: 'あなたらしい愛の育み方' },
-                12: { title: '第4章：未来への羅針盤と開運アクション', subtitle: '日常の中で星の輝きを活かすヒント' },
-                13: { title: '特別処方箋：スペシャルギフト', subtitle: 'あなたの星に寄り添う特別なメッセージ' },
-                14: { title: 'エピローグ：星々からの祝福のメッセージ', subtitle: '愛と光を込めて' },
-                15: { title: '特別鑑定：ケルト十字タロットリーディング', subtitle: 'カードが映し出す今のあなたへのメッセージ' },
-                16: { title: 'ケルト十字リーディング解説 ①（1〜5枚目）', subtitle: '現状・鍵となる課題・顕在意識と潜在意識・過去' },
-                17: { title: 'ケルト十字リーディング解説 ②（6〜10枚目）', subtitle: '近未来・あなたの立場・周囲の環境・最終結果' }
-            };
-            return {
-                pageNumber,
-                title: defaultTitles[pageNumber]?.title || `第${pageNumber}ページ`,
-                subtitle: defaultTitles[pageNumber]?.subtitle || '',
-                body: '',
-                hasContent: false,
-                isTarotIntro: pageNumber === 15
-            };
+        // 17ページ分の初期配列を作成（P.1〜P.14占星術、P.15タロット写真扉、P.16〜P.17タロット解説）
+        function createEmptyPages() {
+            const arr = [];
+            for (let i = 1; i <= 17; i++) {
+                arr.push({
+                    pageNum: i,
+                    title: i === 1 ? '表紙・プロローグ' : (i === 15 ? 'タロットリーディング 〜ケルト十字スプレッド〜' : `第${i}章`),
+                    subtitle: '',
+                    body: '',
+                    isTarotCover: i === 15,
+                    isTarotPage: i === 16 || i === 17
+                });
+            }
+            return arr;
+        }
+
+        let pagesData = createEmptyPages();
+
+        // 今日の日付を「YYYY年M月D日」形式で取得
+        function getFormattedToday() {
+            const d = new Date();
+            return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
+        }
+
+        // 初期化
+        window.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('setting-date').value = getFormattedToday();
+            restoreFromLocalStorage();
+            updateApiButtonStatus();
+            adjustAutoZoomForScreen();
+            renderAllPages();
+            renderPageEditors();
         });
 
-        function initPageSelector() {
-            const selector = document.getElementById('page-selector');
-            if (!selector) return;
-            const prevVal = selector.value || '0';
-            selector.innerHTML = '';
-            pagesData.forEach((p, idx) => {
-                const opt = document.createElement('option');
-                opt.value = String(idx);
-                const shortTitle = p.title.length > 18 ? p.title.slice(0, 18) + '…' : p.title;
-                opt.textContent = `P.${p.pageNumber}：${shortTitle}`;
-                selector.appendChild(opt);
-            });
-            selector.value = prevVal;
-        }
+        window.addEventListener('resize', () => {
+            adjustAutoZoomForScreen();
+        });
 
-        // 初期化（前回の一時保存データがあれば自動復元）
-        window.onload = function() {
-            initPageSelector();
-            checkSavedApiKey();
-            adjustResponsiveZoom();
-            window.addEventListener('resize', adjustResponsiveZoom);
-            const restored = loadAutoSaveFromStorage();
-            if (!restored) {
-                loadSampleData(true);
-                switchBrand('neroli');
-            }
-        };
-
-        // 画面幅（スマホ・タブレット・PC）に合わせてA4プレビューの拡大率を自動調整
-        function adjustResponsiveZoom() {
-            const previewArea = document.getElementById('preview-scroll-area');
-            if (!previewArea) return;
-            const availableWidth = previewArea.clientWidth - 24;
-            const a4WidthPx = 794; // 210mm ≒ 794px
-            if (window.innerWidth < 1024) {
-                const fitScale = Math.min(0.85, Math.max(0.38, Math.floor((availableWidth / a4WidthPx) * 100) / 100));
-                currentZoom = fitScale;
-                const container = document.getElementById('pages-container');
-                if (container) {
-                    container.style.width = `${a4WidthPx}px`;
-                    container.style.transformOrigin = 'top left';
-                    container.style.transform = `scale(${currentZoom})`;
-                }
-                const label = document.getElementById('zoom-label');
-                if (label) label.textContent = `${Math.round(currentZoom * 100)}%`;
+        // 画面幅に合わせて中央に綺麗に収まるズーム倍率を自動計算
+        function adjustAutoZoomForScreen() {
+            const scrollArea = document.getElementById('preview-scroll-area');
+            const availableWidth = scrollArea ? scrollArea.clientWidth : window.innerWidth;
+            if (availableWidth < 840) {
+                const fitZoom = Math.max(0.32, Math.min(0.85, (availableWidth - 24) / 794));
+                currentZoom = Number(fitZoom.toFixed(2));
+            } else if (availableWidth < 1100) {
+                currentZoom = 0.72;
             } else {
-                const container = document.getElementById('pages-container');
-                if (container) {
-                    container.style.width = '';
-                    container.style.transformOrigin = 'top center';
-                    container.style.transform = `scale(${currentZoom})`;
-                }
+                currentZoom = 0.85;
+            }
+            applyZoom();
+        }
+
+        function changeZoom(delta) {
+            currentZoom = Math.max(0.3, Math.min(1.4, Number((currentZoom + delta).toFixed(2))));
+            applyZoom();
+        }
+
+        // 外側ラッパーのサイズを縮小後の実寸と一致させ、右ズレと余白間延びを完全に解消
+        function applyZoom() {
+            const wrapper = document.getElementById('pages-zoom-wrapper');
+            const container = document.getElementById('pages-preview-container');
+            const label = document.getElementById('zoom-label');
+            if (container && wrapper) {
+                const visibleCount = container.children.length || 1;
+                const unscaledWidth = 794;
+                const unscaledHeight = visibleCount * (1123 + 28) - 28;
+
+                container.style.width = `${unscaledWidth}px`;
+                container.style.transform = `scale(${currentZoom})`;
+
+                wrapper.style.width = `${Math.round(unscaledWidth * currentZoom)}px`;
+                wrapper.style.height = `${Math.round(unscaledHeight * currentZoom)}px`;
+            }
+            if (label) {
+                label.textContent = `${Math.round(currentZoom * 100)}%`;
             }
         }
 
-        function applyRestoredState(state) {
-            if (!state) return false;
-            if (state.metaData) {
-                metaData = { ...metaData, ...state.metaData };
-                document.getElementById('meta-title').value = metaData.title || '';
-                document.getElementById('meta-subtitle').value = metaData.subtitle || '';
-                document.getElementById('meta-client').value = metaData.client || '';
-                document.getElementById('meta-date').value = metaData.date || '';
-                document.getElementById('meta-neroli-aroma').value = metaData.neroliAroma || '';
-                document.getElementById('meta-ihane-song-title').value = metaData.ihaneSongTitle || '';
-                document.getElementById('meta-ihane-song-style').value = metaData.ihaneSongStyle || '';
-                document.getElementById('meta-ihane-lyrics').value = metaData.ihaneLyrics || '';
-                document.getElementById('meta-haruka-tagline').value = metaData.harukaTagline || '';
-            }
-            if (Array.isArray(state.pagesData) && state.pagesData.length > 0) {
-                pagesData = state.pagesData;
-                while (pagesData.length < 17) {
-                    const newNum = pagesData.length + 1;
-                    pagesData.push({
-                        pageNumber: newNum,
-                        title: newNum === 15 ? '特別鑑定：ケルト十字タロットリーディング' : newNum === 16 ? 'ケルト十字リーディング解説 ①（1〜5枚目）' : 'ケルト十字リーディング解説 ②（6〜10枚目）',
-                        subtitle: '',
-                        body: '',
-                        hasContent: false,
-                        isTarotIntro: newNum === 15
-                    });
-                }
-            }
-            if (typeof state.bulkInput === 'string') {
-                document.getElementById('bulk-input').value = state.bulkInput;
-                updateBulkCharCount();
-            }
-            if (typeof state.tarotContext === 'string') {
-                document.getElementById('tarot-context-input').value = state.tarotContext;
-            }
-            if (typeof state.tarotResult === 'string') {
-                document.getElementById('tarot-result-output').value = state.tarotResult;
-                document.getElementById('tarot-result-chars').textContent = `${state.tarotResult.length} 文字`;
-            }
-            if (typeof state.tarotImageDataUrl === 'string' && state.tarotImageDataUrl.startsWith('data:')) {
-                const matches = state.tarotImageDataUrl.match(/^data:(.+);base64,(.+)$/);
-                if (matches) {
-                    tarotImageDataUrl = state.tarotImageDataUrl;
-                    tarotImageMimeType = matches[1];
-                    tarotImageBase64 = matches[2];
-                    document.getElementById('tarot-image-preview').src = tarotImageDataUrl;
-                    document.getElementById('tarot-upload-placeholder').classList.add('hidden');
-                    document.getElementById('tarot-preview-wrapper').classList.remove('hidden');
-                }
-            }
-            if (typeof state.hideEmpty === 'boolean') {
-                document.getElementById('hide-empty-pages').checked = state.hideEmpty;
-            }
-            switchBrand(state.currentBrand || 'neroli');
-            initPageSelector();
-            renderSinglePageEditor();
-            renderAllPages();
-            return true;
-        }
-
-        function loadAutoSaveFromStorage() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                if (!raw) return false;
-                const parsed = JSON.parse(raw);
-                const ok = applyRestoredState(parsed);
-                if (ok) {
-                    showToast('前回編集していた続きのデータを自動復元しました');
-                }
-                return ok;
-            } catch (e) {
-                return false;
-            }
-        }
-
-        function exportProjectFile() {
-            const statePayload = {
-                version: 1,
-                savedAt: new Date().toISOString(),
-                currentBrand,
-                metaData,
-                pagesData,
-                bulkInput: document.getElementById('bulk-input')?.value || '',
-                tarotContext: document.getElementById('tarot-context-input')?.value || '',
-                tarotResult: document.getElementById('tarot-result-output')?.value || '',
-                hideEmpty: document.getElementById('hide-empty-pages')?.checked ?? true
-            };
-            const blob = new Blob([JSON.stringify(statePayload, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            const safeClient = (metaData.client || '鑑定書').replace(/[\\/:*?"<>|\s]/g, '_');
-            const dateStr = new Date().toISOString().slice(0, 10);
-            a.href = url;
-            a.download = `${safeClient}_${currentBrand}_${dateStr}.json`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            showToast('鑑定書データをファイルに保存しました！（「読込」からいつでも再開できます）');
-        }
-
-        function importProjectFile(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                try {
-                    const parsed = JSON.parse(e.target.result);
-                    if (applyRestoredState(parsed)) {
-                        triggerAutoSave();
-                        showToast('保存ファイルから続きのデータを読み込みました！');
-                    } else {
-                        showToast('ファイルの形式が正しくありません');
-                    }
-                } catch (err) {
-                    showToast('ファイルの読み込みに失敗しました');
-                }
-                event.target.value = '';
-            };
-            reader.readAsText(file);
-        }
-
-        // ブランド切り替え
+        // ブランド切替
         function switchBrand(brand) {
             currentBrand = brand;
-
-            // 上部タブの見た目更新
-            document.querySelectorAll('.brand-tab').forEach(btn => {
-                btn.className = 'brand-tab px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition text-slate-300 hover:text-white';
+            document.querySelectorAll('.brand-btn').forEach(btn => {
+                btn.classList.remove('bg-emerald-600', 'bg-sky-600', 'bg-rose-600', 'text-white', 'shadow');
+                btn.classList.add('text-slate-300');
             });
             const activeBtn = document.getElementById(`btn-brand-${brand}`);
-            if (brand === 'neroli') {
-                activeBtn.className = 'brand-tab px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition bg-emerald-600 text-white shadow';
-            } else if (brand === 'ihane') {
-                activeBtn.className = 'brand-tab px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition bg-indigo-600 text-white shadow';
-            } else {
-                activeBtn.className = 'brand-tab px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition bg-pink-600 text-white shadow';
+            const colorMap = { neroli: 'bg-emerald-600', ihane: 'bg-sky-600', haruka: 'bg-rose-600' };
+            if (activeBtn) {
+                activeBtn.classList.remove('text-slate-300');
+                activeBtn.classList.add(colorMap[brand], 'text-white', 'shadow');
             }
 
-            // タロットタブのブランドバッジ更新
-            const badge = document.getElementById('tarot-brand-badge');
-            if (badge) {
-                badge.textContent = brand === 'neroli'
-                    ? '🌿 ネロリの小部屋モード'
-                    : brand === 'ihane'
-                        ? '🎵 イハネ（星と音楽）モード'
-                        : '💖 AI占い師ハルカモード';
-            }
+            const preset = BRAND_PRESETS[brand];
+            document.getElementById('setting-brand-subtitle').value = preset.subtitle;
+            document.getElementById('setting-main-title').value = preset.title;
 
-            // メタ設定パネル内のブランド別セクション切替
-            document.getElementById('brand-meta-neroli').classList.toggle('hidden', brand !== 'neroli');
-            document.getElementById('brand-meta-ihane').classList.toggle('hidden', brand !== 'ihane');
-            document.getElementById('brand-meta-haruka').classList.toggle('hidden', brand !== 'haruka');
-
-            // 13ページ目の見出しをイハネの場合は音楽専用に自動調整（まだユーザーテキストが入っていない場合）
-            if (brand === 'ihane' && !pagesData[12].hasContent) {
-                pagesData[12].title = "第12章：あなたに捧げる星の旋律と詩";
-                pagesData[12].subtitle = `Theme Song: ${metaData.ihaneSongTitle}`;
-            } else if (brand === 'haruka' && !pagesData[12].hasContent) {
-                pagesData[12].title = "第12章：ハルカが読み解く愛とシンクロの未来";
-                pagesData[12].subtitle = "大切な人・AIとの心の繋がりを深める秘訣";
-            }
-
-            initPageSelector();
             renderAllPages();
             triggerAutoSave();
         }
 
-        // 左パネル内のサブタブ切り替え
-        function switchEditorTab(tabName) {
-            ['bulk', 'pages', 'tarot', 'meta'].forEach(t => {
-                document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== tabName);
-                const btn = document.getElementById(`tab-${t}`);
-                if (t === tabName) {
-                    btn.className = 'editor-tab px-2.5 py-2 text-xs font-bold rounded-t-lg border-t border-x border-slate-200 bg-white text-indigo-600 whitespace-nowrap flex items-center gap-1';
-                } else {
-                    btn.className = 'editor-tab px-2.5 py-2 text-xs font-bold rounded-t-lg text-slate-500 hover:text-slate-800 whitespace-nowrap flex items-center gap-1';
-                }
+        // タブ切替
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('border-indigo-600', 'text-indigo-700', 'bg-white');
+                btn.classList.add('border-transparent', 'text-slate-500');
             });
+            const activeTab = document.getElementById(`tab-${tabName}`);
+            activeTab.classList.remove('border-transparent', 'text-slate-500');
+            activeTab.classList.add('border-indigo-600', 'text-indigo-700', 'bg-white');
+
+            document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.add('hidden'));
+            document.getElementById(`panel-${tabName}`).classList.remove('hidden');
+
             if (tabName === 'pages') {
-                renderSinglePageEditor();
+                renderPageEditors();
             }
         }
 
-        // 文字数カウント更新
+        // 文字数カウント
         function updateBulkCharCount() {
-            const text = document.getElementById('bulk-input').value;
-            document.getElementById('total-char-count').textContent = `${text.length.toLocaleString()} 文字`;
+            const text = document.getElementById('bulk-reading-input').value || '';
+            document.getElementById('total-char-badge').textContent = `${text.length.toLocaleString()} 文字`;
             triggerAutoSave();
         }
 
-        // =====================================================================
-        // 「=== 【P.1】 タイトル ===」形式を自動認識してページごとにピタッと配置する関数
-        // =====================================================================
+        function clearPasteBox() {
+            document.getElementById('bulk-reading-input').value = '';
+            updateBulkCharCount();
+        }
+
+        // 鑑定文一括パース＆反映
         function parseAndApplyReadingText() {
-            const raw = document.getElementById('bulk-input').value.trim();
+            const raw = document.getElementById('bulk-reading-input').value.trim();
             if (!raw) {
-                showToast('貼り付け欄に鑑定文を入力してください');
+                showToast('鑑定書テキストを貼り付けてください');
                 return;
             }
 
-            // いったん全ページをリセット
-            for (let i = 0; i < pagesData.length; i++) {
-                pagesData[i].body = '';
-                pagesData[i].hasContent = false;
-            }
+            ensurePageSlots(17);
 
-            // 「=== 【P.1】 タイトル ===」や「【P.1】 タイトル」などの行を検出する正規表現
-            const headerRegex = /^(?:=+\s*)?【\s*P\.?\s*(\d+)\s*】\s*(.*?)(?:\s*=+)?$/gm;
-            const matches = [...raw.matchAll(headerRegex)];
-
-            if (matches.length > 0) {
-                for (let m = 0; m < matches.length; m++) {
-                    const match = matches[m];
-                    const pageNum = parseInt(match[1], 10);
-                    const rawHeading = match[2].trim();
-                    const contentStart = match.index + match[0].length;
-                    const contentEnd = (m + 1 < matches.length) ? matches[m + 1].index : raw.length;
-                    const sectionBody = raw.slice(contentStart, contentEnd).trim();
-
-                    if (pageNum >= 1 && pageNum <= 50) {
-                        // 現在のページ配列より大きいP番号が指定された場合は自動で枠を拡張
-                        while (pagesData.length < pageNum) {
-                            const newNum = pagesData.length + 1;
-                            pagesData.push({
-                                pageNumber: newNum,
-                                title: `第${newNum}ページ`,
-                                subtitle: '',
-                                body: '',
-                                hasContent: false
-                            });
-                        }
-                        const idx = pageNum - 1;
-                        // 見出しに「（サブタイトル）」が含まれていれば綺麗に分離
-                        const subMatch = rawHeading.match(/^(.*?)[（(]([^）)]+)[）)]$/);
-                        if (subMatch) {
-                            pagesData[idx].title = subMatch[1].trim();
-                            pagesData[idx].subtitle = subMatch[2].trim();
-                        } else if (rawHeading) {
-                            pagesData[idx].title = rawHeading;
-                            pagesData[idx].subtitle = '';
-                        }
-                        pagesData[idx].body = sectionBody;
-                        pagesData[idx].hasContent = sectionBody.length > 0 || rawHeading.length > 0;
-                    }
-                }
-
-                // 本文中から「〇〇様」を自動検出してお客様名に反映（任意サポート）
-                const clientMatch = raw.match(/([一-龠ぁ-んァ-ヶーa-zA-Z0-9\s]{1,12})様の星の地図/);
-                if (clientMatch && clientMatch[1]) {
-                    const detectedName = clientMatch[1].trim() + ' 様';
-                    metaData.client = detectedName;
-                    document.getElementById('meta-client').value = detectedName;
-                }
-
-                initPageSelector();
-                renderSinglePageEditor();
-                renderAllPages();
-                triggerAutoSave();
-                showToast(`${matches.length}ページ分の見出しと本文をズレなく反映しました！`);
-            } else {
-                // P.X マーカーがない通常の長文の場合：段落単位で14ページに均等分割
-                const paragraphs = raw.split(/\n+/).filter(p => p.trim().length > 0);
-                const targetPagesCount = 13;
-                const totalChars = paragraphs.reduce((acc, p) => acc + p.length, 0);
-                const idealCharsPerPage = Math.ceil(totalChars / targetPagesCount);
-
-                let currentIdx = 1;
-                let currentBuffer = [];
-                let currentLen = 0;
-
-                paragraphs.forEach(p => {
-                    if (currentLen + p.length > idealCharsPerPage && currentIdx < 13 && currentBuffer.length > 0) {
-                        pagesData[currentIdx].body = currentBuffer.join('\n\n');
-                        pagesData[currentIdx].hasContent = true;
-                        currentIdx++;
-                        currentBuffer = [p];
-                        currentLen = p.length;
-                    } else {
-                        currentBuffer.push(p);
-                        currentLen += p.length;
-                    }
+            const headerRegex = /^(?:={2,}\s*)?【\s*P\.?\s*(\d+)\s*】\s*(.*?)(?:\s*={2,})?$/gm;
+            const matches = [];
+            let m;
+            while ((m = headerRegex.exec(raw)) !== null) {
+                matches.push({
+                    index: m.index,
+                    fullLength: m[0].length,
+                    pageNum: parseInt(m[1], 10),
+                    rawTitle: m[2].trim()
                 });
+            }
 
-                if (currentBuffer.length > 0 && currentIdx < 14) {
-                    pagesData[currentIdx].body = currentBuffer.join('\n\n');
-                    pagesData[currentIdx].hasContent = true;
-                }
-                pagesData[0].hasContent = true;
-
-                initPageSelector();
-                renderSinglePageEditor();
+            if (matches.length === 0) {
+                pagesData[0].body = cleanMarkdownSymbols(raw);
                 renderAllPages();
+                renderPageEditors();
                 triggerAutoSave();
-                showToast('鑑定文をページごとに分割して反映しました');
+                showToast('P.1にテキストを反映しました！');
+                return;
             }
-        }
 
-        // PDF保存・印刷ダイアログ起動
-        function printToPdf() {
-            showToast('印刷画面が開いたら「送信先：PDFに保存」「背景のグラフィック：オン」を選んでください');
-            setTimeout(() => {
-                window.print();
-            }, 350);
-        }
-
-        // ページ別エディタの描画
-        function renderSinglePageEditor() {
-            const idx = parseInt(document.getElementById('page-selector').value || 0, 10);
-            const p = pagesData[idx];
-            if (!p) return;
-            document.getElementById('edit-page-title').value = p.title;
-            document.getElementById('edit-page-subtitle').value = p.subtitle;
-            document.getElementById('edit-page-body').value = p.body;
-            document.getElementById('single-page-chars').textContent = `${p.body.length} 文字`;
-        }
-
-        // ページ別エディタからの保存
-        function saveSinglePageEdit() {
-            const idx = parseInt(document.getElementById('page-selector').value || 0, 10);
-            if (!pagesData[idx]) return;
-            pagesData[idx].title = document.getElementById('edit-page-title').value;
-            pagesData[idx].subtitle = document.getElementById('edit-page-subtitle').value;
-            pagesData[idx].body = document.getElementById('edit-page-body').value;
-            pagesData[idx].hasContent = pagesData[idx].body.trim().length > 0;
-            document.getElementById('single-page-chars').textContent = `${pagesData[idx].body.length} 文字`;
-            renderAllPages();
-            triggerAutoSave();
-        }
-
-        // メタデータ入力フォームから状態更新
-        function updateStateFromInputs() {
-            metaData.title = document.getElementById('meta-title').value;
-            metaData.subtitle = document.getElementById('meta-subtitle').value;
-            metaData.client = document.getElementById('meta-client').value;
-            metaData.date = document.getElementById('meta-date').value;
-            metaData.neroliAroma = document.getElementById('meta-neroli-aroma').value;
-            metaData.ihaneSongTitle = document.getElementById('meta-ihane-song-title').value;
-            metaData.ihaneSongStyle = document.getElementById('meta-ihane-song-style').value;
-            metaData.ihaneLyrics = document.getElementById('meta-ihane-lyrics').value;
-            metaData.harukaTagline = document.getElementById('meta-haruka-tagline').value;
-            renderAllPages();
-            triggerAutoSave();
-        }
-
-        // ズーム変更
-        function changeZoom(delta) {
-            currentZoom = Math.min(1.2, Math.max(0.3, Math.round((currentZoom + delta) * 100) / 100));
-            const container = document.getElementById('pages-container');
-            container.style.transform = `scale(${currentZoom})`;
-            document.getElementById('zoom-label').textContent = `${Math.round(currentZoom * 100)}%`;
-        }
-
-        // =====================================================================
-        // 中身クリア機能
-        // =====================================================================
-        function openClearModal() {
-            document.getElementById('clear-modal').classList.remove('hidden');
-            document.getElementById('clear-modal').classList.add('flex');
-        }
-
-        function closeClearModal() {
-            document.getElementById('clear-modal').classList.add('hidden');
-            document.getElementById('clear-modal').classList.remove('flex');
-        }
-
-        function executeClearAll() {
-            document.getElementById('bulk-input').value = '';
-            document.getElementById('total-char-count').textContent = '0 文字';
-
-            for (let i = 0; i < pagesData.length; i++) {
+            for (let i = 0; i < 14; i++) {
                 pagesData[i].body = '';
-                pagesData[i].hasContent = false;
+                pagesData[i].subtitle = '';
             }
 
-            // タロット入力欄・画像もリセット
-            clearTarotImage();
-            document.getElementById('tarot-context-input').value = '';
-            document.getElementById('tarot-result-output').value = '';
-            document.getElementById('tarot-result-chars').textContent = '0 文字';
+            for (let i = 0; i < matches.length; i++) {
+                const curr = matches[i];
+                const next = matches[i + 1];
+                const bodyStart = curr.index + curr.fullLength;
+                const bodyEnd = next ? next.index : raw.length;
+                const bodyText = cleanMarkdownSymbols(raw.slice(bodyStart, bodyEnd).trim());
 
-            renderSinglePageEditor();
+                const targetIdx = curr.pageNum - 1;
+                ensurePageSlots(curr.pageNum);
+
+                let mainTitle = curr.rawTitle;
+                let subTitle = '';
+                const parenMatch = mainTitle.match(/^(.*?)\s*[（(]([^）)]+)[）)]$/);
+                if (parenMatch) {
+                    mainTitle = parenMatch[1].trim();
+                    subTitle = parenMatch[2].trim();
+                }
+
+                pagesData[targetIdx].title = mainTitle || `第${curr.pageNum}章`;
+                pagesData[targetIdx].subtitle = subTitle;
+                pagesData[targetIdx].body = bodyText;
+                if (curr.pageNum === 15) pagesData[targetIdx].isTarotCover = true;
+                if (curr.pageNum === 16 || curr.pageNum === 17) pagesData[targetIdx].isTarotPage = true;
+            }
+
             renderAllPages();
-            localStorage.removeItem(STORAGE_KEY);
-            closeClearModal();
-            showToast('中身をすべてクリアしました');
+            renderPageEditors();
+            triggerAutoSave();
+            showToast(`全${matches.length}ページ分の鑑定文を反映しました！`);
         }
 
-        // =====================================================================
-        // Canva貼り付け用：1ページごとのワンクリックコピー機能
-        // =====================================================================
-        function copyTextSafe(text, successMsg) {
-            const textarea = document.createElement('textarea');
-            textarea.value = text;
-            textarea.style.position = 'fixed';
-            textarea.style.opacity = '0';
-            document.body.appendChild(textarea);
-            textarea.select();
-            try {
-                document.execCommand('copy');
-                showToast(successMsg);
-            } catch (err) {
-                showToast('コピーに失敗しました。手動で選択してコピーしてください');
+        function ensurePageSlots(minCount) {
+            while (pagesData.length < minCount) {
+                const num = pagesData.length + 1;
+                pagesData.push({
+                    pageNum: num,
+                    title: num === 15 ? 'タロットリーディング 〜ケルト十字スプレッド〜' : `第${num}章`,
+                    subtitle: '',
+                    body: '',
+                    isTarotCover: num === 15,
+                    isTarotPage: num === 16 || num === 17
+                });
             }
-            document.body.removeChild(textarea);
         }
 
-        function copyPageToClipboard(pageIndex) {
-            const page = pagesData[pageIndex];
-            let copyContent = '';
-
-            if (pageIndex === 0) {
-                copyContent = `【${metaData.title}】\n${metaData.subtitle}\n対象：${metaData.client} / 鑑定日：${metaData.date}\n\n${page.title}\n\n${page.body}`;
-            } else if (currentBrand === 'ihane' && pageIndex === 12) {
-                copyContent = `${page.title}\n\n■ テーマ楽曲：${metaData.ihaneSongTitle}\n■ 音色イメージ：${metaData.ihaneSongStyle}\n\n【歌詞 / LYRICS】\n${metaData.ihaneLyrics}\n\n${page.body}`;
-            } else {
-                copyContent = `${page.title}${page.subtitle ? `\n${page.subtitle}` : ''}\n\n${page.body}`;
-            }
-
-            copyTextSafe(copyContent, `P.${pageIndex + 1} の内容をコピーしました！（Canvaにそのまま貼り付けできます）`);
+        function cleanMarkdownSymbols(text) {
+            return (text || '')
+                .replace(/\*\*([^*]+)\*\*/g, '$1')
+                .replace(/\*([^*]+)\*/g, '$1')
+                .replace(/^#+\s*/gm, '')
+                .trim();
         }
 
-        // =====================================================================
-        // 全ページのHTMLレンダリングエンジン（A4・1ページ完結＆PDF/Canva両対応）
-        // =====================================================================
+        function updateSettings() {
+            renderAllPages();
+            triggerAutoSave();
+        }
+
+        // 全A4ページ描画
         function renderAllPages() {
-            const container = document.getElementById('pages-container');
-            container.innerHTML = '';
+            const container = document.getElementById('pages-preview-container');
+            if (!container) return;
 
-            const hideEmpty = document.getElementById('hide-empty-pages')?.checked ?? false;
-            const brandClass = `theme-${currentBrand}`;
-            const brandNameLabel = currentBrand === 'neroli'
-                ? 'ネロリの小部屋 〜アロマと占いの部屋〜'
-                : currentBrand === 'ihane'
-                    ? 'イハネ 〜占星術と音楽〜'
-                    : 'AI専属占い師ハルカ 〜AIとの関係と恋愛について〜';
+            const hideEmpty = document.getElementById('hide-empty-pages')?.checked ?? true;
+            const clientName = document.getElementById('setting-client-name')?.value || 'お客様';
+            const mainCoverTitle = document.getElementById('setting-main-title')?.value || BRAND_PRESETS[currentBrand].title;
+            const brandSubtitle = document.getElementById('setting-brand-subtitle')?.value || BRAND_PRESETS[currentBrand].subtitle;
+            const dateText = document.getElementById('setting-date')?.value || '';
+            const themeClass = BRAND_PRESETS[currentBrand].themeClass;
 
-            // 表示対象ページを抽出（空白ページ非表示がオンの場合は中身があるページだけ表示し、連番を振る）
-            const activePages = pagesData.filter((p, idx) => {
+            const visiblePages = pagesData.filter(p => {
                 if (!hideEmpty) return true;
-                if (idx === 0) return true; // 表紙は常に表示
-                if (currentBrand === 'ihane' && idx === 12 && pagesData.some((pg, i) => i >= 12 && pg.hasContent)) return true;
-                return p.hasContent || (p.body && p.body.trim().length > 0);
+                if (p.pageNum === 1) return true;
+                if (p.pageNum === 15 && (tarotImageBase64 || (p.body && p.body.trim()))) return true;
+                return p.body && p.body.trim().length > 0;
             });
 
-            const totalVisiblePages = activePages.length;
+            const totalVisible = visiblePages.length;
+            container.innerHTML = '';
 
-            activePages.forEach((page, visibleIndex) => {
-                const originalIndex = page.pageNumber - 1;
-                const displayPageNum = visibleIndex + 1;
-
+            visiblePages.forEach((page, idx) => {
+                const displayPageNo = idx + 1;
                 const pageEl = document.createElement('div');
-                pageEl.id = `preview-page-${page.pageNumber}`;
-                pageEl.className = `pdf-page ${brandClass} font-mincho p-[13mm]`;
+                pageEl.className = `a4-page ${themeClass}`;
+                pageEl.id = `preview-page-${page.pageNum}`;
 
-                // 各ページ右上に配置するCanva用ワンクリックコピーボタン（印刷時はno-printで非表示）
-                const copyBtnHtml = `
-                    <button onclick="copyPageToClipboard(${originalIndex})" title="このページの文章をCanva用にコピー"
-                        class="no-print absolute top-3 right-3 z-20 px-3 py-1.5 rounded-full text-[11px] font-sans font-bold shadow-md flex items-center gap-1.5 transition cursor-pointer
-                        ${currentBrand === 'ihane'
-                            ? 'bg-amber-400 hover:bg-amber-300 text-slate-950'
-                            : 'bg-slate-900/90 hover:bg-indigo-600 text-white'}">
-                        <i class="fa-regular fa-copy"></i>
-                        <span>P.${page.pageNumber}をコピー</span>
-                    </button>
-                `;
+                const formattedParagraphs = (page.body || '')
+                    .split(/\n{2,}/)
+                    .map(para => para.trim())
+                    .filter(Boolean)
+                    .map(para => `<p>${escapeHtml(para).replace(/\n/g, '<br>')}</p>`)
+                    .join('');
 
-                // 1ページ目（index === 0）：表紙＆プロローグデザイン
-                if (originalIndex === 0) {
-                    const hasPrologue = page.body && page.body.trim().length > 0;
-                    if (hasPrologue) {
-                        // プロローグ本文がある場合は、上品な表紙ヘッダー＋プロローグ本文を1ページに美しく収める（上から表示）
-                        pageEl.innerHTML = `
-                            ${copyBtnHtml}
-                            <div class="page-frame w-full flex-1 p-8 flex flex-col justify-between">
-                                <div class="text-center border-b divider-line pb-3.5 pr-16 pl-16">
-                                    <p class="text-[10px] tracking-[0.25em] uppercase font-cinzel accent-text mb-1">${brandNameLabel}</p>
-                                    <h1 class="text-2xl font-bold tracking-wider leading-snug">${escapeHtml(metaData.title)}</h1>
-                                    <p class="text-xs accent-text mt-1">${escapeHtml(page.title)} ─ ${escapeHtml(metaData.client)}</p>
-                                </div>
-
-                                <div class="flex-1 mt-4 mb-2 overflow-hidden flex flex-col justify-start">
-                                    <div class="reading-body">${escapeHtml(page.body)}</div>
-                                </div>
-
-                                <div class="pt-3 border-t divider-line flex justify-between items-center text-[10px] opacity-70">
-                                    <span>${brandNameLabel}</span>
-                                    <span>- ${displayPageNum} / ${totalVisiblePages} -</span>
-                                    <span>鑑定日：${escapeHtml(metaData.date)}</span>
-                                </div>
-                            </div>
-                        `;
-                    } else {
-                        // 装飾表紙のみの場合
-                        pageEl.innerHTML = `
-                            ${copyBtnHtml}
-                            <div class="page-frame w-full flex-1 p-10 flex flex-col justify-between items-center text-center relative">
-                                <div class="mt-6 space-y-2">
-                                    <p class="text-xs tracking-[0.25em] uppercase font-cinzel accent-text">${brandNameLabel}</p>
-                                    <div class="w-16 h-[1px] mx-auto border-t divider-line"></div>
-                                </div>
-
-                                <div class="my-auto space-y-6 max-w-lg">
-                                    <div class="w-24 h-24 mx-auto rounded-full border divider-line flex items-center justify-center accent-bg shadow-inner">
-                                        ${getBrandEmblemSVG(currentBrand)}
-                                    </div>
-                                    <h1 class="text-3xl font-bold leading-relaxed tracking-wider">${escapeHtml(metaData.title)}</h1>
-                                    <p class="text-sm opacity-85 leading-relaxed">${escapeHtml(metaData.subtitle)}</p>
-
-                                    ${currentBrand === 'neroli' ? `
-                                        <div class="mt-6 inline-block px-5 py-2.5 rounded-full border accent-bg text-xs">
-                                            <span class="accent-text font-bold">🌿 お守りブレンド精油：</span>${escapeHtml(metaData.neroliAroma)}
-                                        </div>
-                                    ` : ''}
-
-                                    ${currentBrand === 'ihane' ? `
-                                        <div class="mt-6 inline-block px-5 py-2.5 rounded-full border accent-bg text-xs">
-                                            <span class="accent-text font-bold">🎵 テーマ楽曲：</span>${escapeHtml(metaData.ihaneSongTitle)}
-                                        </div>
-                                    ` : ''}
-
-                                    ${currentBrand === 'haruka' ? `
-                                        <div class="mt-6 inline-block px-5 py-2.5 rounded-2xl border accent-bg text-xs">
-                                            <span class="accent-text font-bold">💖 </span>${escapeHtml(metaData.harukaTagline)}
-                                        </div>
-                                    ` : ''}
-                                </div>
-
-                                <div class="mb-6 space-y-3 w-full max-w-sm">
-                                    <div class="border-b divider-line pb-2">
-                                        <p class="text-xl font-bold tracking-widest">${escapeHtml(metaData.client)}</p>
-                                    </div>
-                                    <p class="text-xs opacity-75 tracking-widest">鑑定日：${escapeHtml(metaData.date)}</p>
-                                </div>
-                            </div>
-                        `;
-                    }
-                }
-                // イハネ専用：13ページ目（originalIndex === 12）を歌詞・楽曲特別ページにする
-                else if (currentBrand === 'ihane' && originalIndex === 12) {
+                if (page.pageNum === 1) {
                     pageEl.innerHTML = `
-                        ${copyBtnHtml}
-                        <div class="page-frame w-full flex-1 p-8 flex flex-col justify-between">
-                            <div class="border-b divider-line pb-3 flex justify-between items-end pr-24">
-                                <div>
-                                    <p class="text-[10px] font-cinzel tracking-[0.2em] accent-text">ASTROLOGY & MUSIC SCORE</p>
-                                    <h2 class="text-lg font-bold tracking-wide mt-0.5">${escapeHtml(page.title)}</h2>
+                        <button onclick="copyPageForCanva(${page.pageNum})" class="no-print absolute top-4 right-4 z-20 bg-slate-800/85 hover:bg-slate-900 text-white text-[11px] font-bold px-3 py-1.5 rounded-full shadow transition">
+                            📋 P.${page.pageNum}をコピー
+                        </button>
+                        <div class="page-inner-frame">
+                            <div>
+                                <div class="text-center pt-3 pb-4 border-b" style="border-color: var(--border-color);">
+                                    <p class="text-[10pt] tracking-widest mb-2" style="color: var(--accent-color);">${escapeHtml(brandSubtitle)}</p>
+                                    <h2 class="font-mincho text-[21pt] font-bold tracking-wider leading-snug mb-2" style="color: var(--heading-color);">${escapeHtml(mainCoverTitle)}</h2>
+                                    <p class="font-mincho text-[11pt] tracking-widest" style="color: var(--paper-text);">${escapeHtml(page.title)} ─ ${escapeHtml(clientName)}</p>
                                 </div>
-                                <span class="text-xs accent-text font-cinzel">Page ${displayPageNum} / ${totalVisiblePages}</span>
-                            </div>
-
-                            <div class="my-3 p-4 rounded-xl border accent-bg space-y-1.5">
-                                <div class="flex items-center gap-2 text-amber-300 font-bold text-sm">
-                                    <i class="fa-solid fa-music"></i>
-                                    <span>${escapeHtml(metaData.ihaneSongTitle)}</span>
-                                </div>
-                                <p class="text-xs text-slate-300">音色・アレンジイメージ：${escapeHtml(metaData.ihaneSongStyle)}</p>
-                                <div class="pt-1.5 opacity-40">
-                                    <div class="border-t border-amber-300/60 my-1"></div>
-                                    <div class="border-t border-amber-300/60 my-1"></div>
-                                    <div class="border-t border-amber-300/60 my-1"></div>
+                                <div class="reading-body pt-6 flex flex-col justify-start">
+                                    ${formattedParagraphs || '<p class="text-slate-400 text-center pt-12">左側の入力欄に鑑定文を貼り付けて反映してください。</p>'}
                                 </div>
                             </div>
-
-                            <div class="flex-1 flex flex-col justify-center px-6 py-3 border-l-2 border-amber-400/50 my-2 bg-white/[0.02] rounded-r-xl">
-                                <p class="text-[10px] tracking-[0.25em] text-amber-300/80 mb-2 font-cinzel">LYRICS / あなたに贈る詩</p>
-                                <div class="text-sm leading-[1.95] tracking-wider whitespace-pre-wrap text-amber-50">${escapeHtml(metaData.ihaneLyrics)}</div>
-                            </div>
-
-                            <div class="mt-2 pt-2 border-t divider-line">
-                                <p class="text-xs leading-relaxed opacity-90 whitespace-pre-wrap">${escapeHtml(page.body || 'この楽曲は、あなたのホロスコープが奏でる固有の周波数をイメージして紡がれました。')}</p>
-                            </div>
-
-                            <div class="pt-3 mt-2 border-t divider-line flex justify-between items-center text-[10px] opacity-65">
-                                <span>${brandNameLabel}</span>
-                                <span>- ${displayPageNum} / ${totalVisiblePages} -</span>
-                                <span>${escapeHtml(metaData.client)}</span>
+                            <div class="pt-2 border-t flex justify-between items-center text-[8.5pt]" style="border-color: var(--border-color); color: var(--accent-color);">
+                                <span>${escapeHtml(brandSubtitle)}</span>
+                                <span>- ${displayPageNo} / ${totalVisible} -</span>
+                                <span>${dateText ? '鑑定日：' + escapeHtml(dateText) : escapeHtml(clientName)}</span>
                             </div>
                         </div>
                     `;
-                }
-                // タロット導入扉ページ（originalIndex === 14 / P.15）：アップロード画像＋導入メッセージ
-                else if (originalIndex === 14 || page.isTarotIntro) {
-                    const hasPhoto = Boolean(tarotImageDataUrl);
+                } else if (page.pageNum === 15) {
                     pageEl.innerHTML = `
-                        ${copyBtnHtml}
-                        <div class="page-frame w-full flex-1 p-8 flex flex-col justify-between">
-                            <!-- ページヘッダー -->
-                            <div class="text-center border-b divider-line pb-3.5 px-14">
-                                <p class="text-[10px] font-cinzel tracking-[0.25em] accent-text uppercase mb-1">SPECIAL TAROT READING</p>
-                                <h2 class="text-xl font-bold tracking-wider leading-snug">${escapeHtml(page.title)}</h2>
-                                ${page.subtitle ? `<p class="text-xs accent-text mt-1">${escapeHtml(page.subtitle)}</p>` : ''}
-                            </div>
-
-                            <!-- 展開写真フレーム＆導入メッセージ -->
-                            <div class="flex-1 my-4 flex flex-col items-center justify-center gap-5">
-                                ${hasPhoto ? `
-                                    <div class="p-3 rounded-2xl border accent-bg shadow-sm max-w-[88%] flex items-center justify-center">
-                                        <img src="${tarotImageDataUrl}" alt="タロット展開写真" class="max-h-[115mm] w-auto rounded-xl object-contain shadow">
-                                    </div>
-                                ` : `
-                                    <div class="p-6 rounded-2xl border border-dashed divider-line accent-bg text-center max-w-md">
-                                        <i class="fa-solid fa-wand-sparkles text-2xl accent-text mb-2"></i>
-                                        <p class="text-xs opacity-75">左側の「タロット画像AI」からカードをアップロードすると、ここに展開写真が美しく掲載されます</p>
-                                    </div>
-                                `}
-
-                                <div class="w-full px-3">
-                                    <div class="p-5 rounded-2xl border accent-bg">
-                                        <div class="reading-body text-center">${escapeHtml(cleanMarkdownSymbols(page.body || '本日は、ケルト十字スプレッドで今の状況を深く読み解いてまいります。タロットカードからのメッセージと共に、心に寄り添うエッセンスをお届けいたしますね。どうぞ、ゆったりと心を開いて、ご自身の内なる声に耳を傾けてみてください。'))}</div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- ページフッター -->
-                            <div class="pt-2.5 border-t divider-line flex justify-between items-center text-[10px] opacity-65">
-                                <span>${brandNameLabel}</span>
-                                <span>- ${displayPageNum} / ${totalVisiblePages} -</span>
-                                <span>${escapeHtml(metaData.client)}</span>
-                            </div>
-                        </div>
-                    `;
-                }
-                // 通常の鑑定本文ページ（1ページ1章完結・A4下端まで美しく収まる設計）
-                else {
-                    const isTarotFinalPage = originalIndex === 16;
-                    const isTarotDetailPage = originalIndex === 15;
-                    const bodyClass = isTarotFinalPage ? 'tarot-body-final' : isTarotDetailPage ? 'tarot-body' : 'reading-body';
-                    const framePadding = isTarotFinalPage ? 'px-8 py-6' : 'p-8';
-                    pageEl.innerHTML = `
-                        ${copyBtnHtml}
-                        <div class="page-frame w-full flex-1 ${framePadding} flex flex-col justify-between">
-                            <!-- ページヘッダー -->
-                            <div class="border-b divider-line pb-2.5 mb-2.5 pr-24">
+                        <button onclick="copyPageForCanva(${page.pageNum})" class="no-print absolute top-4 right-4 z-20 bg-slate-800/85 hover:bg-slate-900 text-white text-[11px] font-bold px-3 py-1.5 rounded-full shadow transition">
+                            📋 P.${page.pageNum}をコピー
+                        </button>
+                        <div class="page-inner-frame">
+                            <div>
                                 <div class="flex justify-between items-center mb-1">
-                                    <span class="text-[10px] font-cinzel tracking-[0.2em] accent-text uppercase">PAGE ${String(page.pageNumber).padStart(2, '0')}</span>
-                                    <span class="text-[10px] opacity-60">${brandNameLabel}</span>
+                                    <span class="font-english text-[9pt] tracking-widest uppercase" style="color: var(--accent-color);">TAROT READING SPREAD</span>
+                                    <span class="text-[8.5pt]" style="color: var(--accent-color);">${escapeHtml(brandSubtitle)}</span>
                                 </div>
-                                <h2 class="text-[17px] font-bold tracking-wide leading-snug">${escapeHtml(page.title)}</h2>
-                                ${page.subtitle ? `<p class="text-xs accent-text mt-1">${escapeHtml(page.subtitle)}</p>` : ''}
+                                <div class="pb-3 mb-4 border-b text-center" style="border-color: var(--border-color);">
+                                    <h2 class="font-mincho text-[16pt] font-bold tracking-wide" style="color: var(--heading-color);">${escapeHtml(page.title || 'タロットリーディング 〜ケルト十字スプレッド〜')}</h2>
+                                    ${page.subtitle ? `<p class="text-[9.5pt] mt-1" style="color: var(--accent-color);">${escapeHtml(page.subtitle)}</p>` : ''}
+                                </div>
+                                ${tarotImageBase64 ? `
+                                    <div class="my-3 p-2.5 rounded-xl border bg-white/80 shadow-sm flex items-center justify-center" style="border-color: var(--border-color);">
+                                        <img src="${tarotImageBase64}" alt="タロット展開写真" class="max-h-[118mm] w-auto object-contain rounded-lg">
+                                    </div>
+                                ` : ''}
+                                <div class="reading-body pt-3">
+                                    ${formattedParagraphs}
+                                </div>
                             </div>
-
-                            <!-- 本文エリア -->
-                            <div class="flex-1 overflow-hidden">
-                                <div class="${bodyClass}">${escapeHtml(cleanMarkdownSymbols(page.body || '（ここに鑑定文が入ります。左側の「鑑定文を貼り付け」からテキストを反映できます）'))}</div>
+                            <div class="pt-2 border-t flex justify-between items-center text-[8.5pt]" style="border-color: var(--border-color); color: var(--accent-color);">
+                                <span>${escapeHtml(brandSubtitle)}</span>
+                                <span>- ${displayPageNo} / ${totalVisible} -</span>
+                                <span>${escapeHtml(clientName)}</span>
                             </div>
-
-                            <!-- ページフッター -->
-                            <div class="pt-2.5 mt-2.5 border-t divider-line flex justify-between items-center text-[10px] opacity-65">
-                                <span>${brandNameLabel}</span>
-                                <span>- ${displayPageNum} / ${totalVisiblePages} -</span>
-                                <span>${escapeHtml(metaData.client)}</span>
+                        </div>
+                    `;
+                } else {
+                    const bodyClass = page.pageNum === 17 ? 'tarot-body-final' : (page.pageNum === 16 ? 'tarot-body' : 'reading-body');
+                    pageEl.innerHTML = `
+                        <button onclick="copyPageForCanva(${page.pageNum})" class="no-print absolute top-4 right-4 z-20 bg-slate-800/85 hover:bg-slate-900 text-white text-[11px] font-bold px-3 py-1.5 rounded-full shadow transition">
+                            📋 P.${page.pageNum}をコピー
+                        </button>
+                        <div class="page-inner-frame">
+                            <div>
+                                <div class="flex justify-between items-center mb-1">
+                                    <span class="font-english text-[9pt] tracking-widest uppercase" style="color: var(--accent-color);">PAGE ${String(displayPageNo).padStart(2, '0')}</span>
+                                    <span class="text-[8.5pt]" style="color: var(--accent-color);">${escapeHtml(brandSubtitle)}</span>
+                                </div>
+                                <div class="pb-2.5 mb-3.5 border-b" style="border-color: var(--border-color);">
+                                    <h2 class="font-mincho text-[14.5pt] font-bold tracking-wide leading-snug" style="color: var(--heading-color);">${escapeHtml(page.title)}</h2>
+                                    ${page.subtitle ? `<p class="text-[9pt] mt-0.5" style="color: var(--accent-color);">${escapeHtml(page.subtitle)}</p>` : ''}
+                                </div>
+                                <div class="${bodyClass}">
+                                    ${formattedParagraphs}
+                                </div>
+                            </div>
+                            <div class="pt-2 border-t flex justify-between items-center text-[8.5pt]" style="border-color: var(--border-color); color: var(--accent-color);">
+                                <span>${escapeHtml(brandSubtitle)}</span>
+                                <span>- ${displayPageNo} / ${totalVisible} -</span>
+                                <span>${escapeHtml(clientName)}</span>
                             </div>
                         </div>
                     `;
@@ -1329,528 +849,575 @@
 
                 container.appendChild(pageEl);
             });
+
+            applyZoom();
         }
 
-        // ブランド別SVGエンブレム
-        function getBrandEmblemSVG(brand) {
-            if (brand === 'neroli') {
-                return `<svg class="w-12 h-12 text-[#5b7548]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3">
-                    <path d="M12 22V12M12 12C12 7 16 4 21 4C21 9 18 12 12 12ZM12 15C12 11 8 8 3 8C3 13 6 15 12 15Z" stroke-linecap="round" stroke-linejoin="round"/>
-                    <circle cx="12" cy="5" r="1.5" fill="currentColor"/>
-                </svg>`;
-            } else if (brand === 'ihane') {
-                return `<svg class="w-12 h-12 text-[#e6c67c]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3">
-                    <path d="M9 18V5l12-2v13" stroke-linecap="round" stroke-linejoin="round"/>
-                    <circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
-                    <path d="M12 2l.5 1.5L14 4l-1.5.5L12 6l-.5-1.5L10 4l1.5-.5L12 2z" fill="currentColor"/>
-                </svg>`;
+        // ページ別個別エディタ描画
+        function renderPageEditors() {
+            const container = document.getElementById('page-editors-container');
+            if (!container) return;
+            container.innerHTML = '';
+
+            pagesData.forEach((page, idx) => {
+                const card = document.createElement('div');
+                card.className = 'border border-slate-200 rounded-xl p-3 bg-slate-50/70 space-y-2';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-indigo-700">P.${page.pageNum}</span>
+                        <button onclick="copyPageForCanva(${page.pageNum})" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-white rounded text-[11px] font-bold">
+                            📋 Canva用にコピー
+                        </button>
+                    </div>
+                    <input type="text" value="${escapeAttr(page.title)}" oninput="updateSinglePage(${idx}, 'title', this.value)" placeholder="見出しタイトル" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs font-bold bg-white">
+                    <textarea rows="4" oninput="updateSinglePage(${idx}, 'body', this.value)" placeholder="このページの本文..." class="w-full p-2 border border-slate-300 rounded-lg text-xs leading-relaxed bg-white">${escapeHtml(page.body)}</textarea>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function updateSinglePage(index, field, value) {
+            if (!pagesData[index]) return;
+            pagesData[index][field] = value;
+            renderAllPages();
+            triggerAutoSave();
+        }
+
+        function copyPageForCanva(pageNum) {
+            const page = pagesData.find(p => p.pageNum === pageNum);
+            if (!page) return;
+            const copyText = `${page.title}${page.subtitle ? '\n' + page.subtitle : ''}\n\n${page.body}`;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(copyText).then(() => {
+                    showToast(`P.${pageNum} の見出しと本文をコピーしました！`);
+                }).catch(() => fallbackCopyText(copyText, pageNum));
             } else {
-                return `<svg class="w-12 h-12 text-[#c85a87]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3">
-                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-                    <path d="M12 7l.7 2.1L15 9.8l-2.3.7L12 12.6l-.7-2.1L9 9.8l2.3-.7L12 7z" fill="currentColor"/>
-                </svg>`;
+                fallbackCopyText(copyText, pageNum);
             }
         }
 
-        // =====================================================================
-        // タロット画像アップロード＆Gemini APIリーディング機能
-        // =====================================================================
+        function fallbackCopyText(text, pageNum) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+            showToast(`P.${pageNum} の見出しと本文をコピーしました！`);
+        }
+
+        // --- タロット画像アップロード＆AI生成 ---
         function handleTarotImageUpload(event) {
-            const file = event.target.files[0];
+            const file = event.target.files?.[0];
             if (!file) return;
+            tarotImageMime = file.type || 'image/jpeg';
 
             const reader = new FileReader();
-            reader.onload = function(e) {
-                const dataUrl = e.target.result;
-                const matches = dataUrl.match(/^data:(.+);base64,(.+)$/);
-                if (matches) {
-                    tarotImageDataUrl = dataUrl;
-                    tarotImageMimeType = matches[1];
-                    tarotImageBase64 = matches[2];
-                    document.getElementById('tarot-image-preview').src = dataUrl;
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    const maxDim = 1200;
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+                        else { w = Math.round(w * maxDim / h); h = maxDim; }
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+
+                    tarotImageBase64 = canvas.toDataURL('image/jpeg', 0.85);
+                    tarotImageMime = 'image/jpeg';
+
+                    const previewImg = document.getElementById('tarot-upload-preview');
+                    previewImg.src = tarotImageBase64;
+                    previewImg.classList.remove('hidden');
                     document.getElementById('tarot-upload-placeholder').classList.add('hidden');
-                    document.getElementById('tarot-preview-wrapper').classList.remove('hidden');
                     renderAllPages();
                     triggerAutoSave();
-                    showToast('タロット画像を読み込みました（P.15扉ページにも反映されます）');
-                }
+                    showToast('タロット写真を読み込みました！');
+                };
+                img.src = e.target.result;
             };
             reader.readAsDataURL(file);
         }
 
-        function clearTarotImage(event) {
-            if (event) {
-                event.preventDefault();
-                event.stopPropagation();
-            }
-            tarotImageDataUrl = null;
-            tarotImageBase64 = null;
-            tarotImageMimeType = null;
-            const input = document.getElementById('tarot-image-input');
-            if (input) input.value = '';
-            document.getElementById('tarot-image-preview').src = '';
-            document.getElementById('tarot-upload-placeholder').classList.remove('hidden');
-            document.getElementById('tarot-preview-wrapper').classList.add('hidden');
-            renderAllPages();
-        }
-
-        async function generateTarotReadingWithGemini() {
-            const apiKey = (localStorage.getItem('gemini_api_key') || '').trim();
-            if (!apiKey || apiKey.length > 200 || /\s/.test(apiKey) || apiKey.includes('【P.')) {
-                openApiModal();
-                showToast('正しいGemini APIキーを設定してください');
-                return;
-            }
-
-            const contextText = document.getElementById('tarot-context-input').value.trim();
-            if (!tarotImageBase64 && !contextText) {
-                showToast('タロット画像または占いの内容を入力してください');
-                return;
-            }
-
-            const personaGuides = {
-                neroli: 'あなたは「ネロリの小部屋（アロマと占いの部屋）」のセラピストです。温かく包み込むような丁寧な口調で、タロットカードの象徴と、心を癒やすおすすめのアロマ精油（ネロリ、ラベンダー、ベルガモット、フランキンセンス等）のアドバイスを添えて鑑定してください。',
-                ihane: 'あなたは「イハネ（占星術と音楽）」の案内人です。詩的で神秘的な美しい日本語で、タロットカードの絵柄から聴こえてくる「魂の旋律やリズム」に例えながら、深い洞察を紡いでください。',
-                haruka: 'あなたは「AI専属占い師ハルカ（AIとの関係と恋愛について）」です。親しみやすく寄り添う優しい口調（「〜だね」「〜だよ♡」など上品な親近感）で、相談者の恋心やAI・大切な人との絆に光を当てるタロット鑑定を行ってください。'
-            };
-
-            const systemInstruction = `${personaGuides[currentBrand]}
-
-【構成ルール（ケルト十字スプレッド・扉1ページ＋解説2ページの計3ページ構成）】
-・PDF（A4縦）で1行も見切れず美しく収めるため、必ず以下の3つの見出し（P.15・P.16・P.17）を使って出力してください。
-・P.15（タロット導入メッセージ）：展開写真のすぐ下に載せる導入文です。約220〜280文字で「本日は、ケルト十字スプレッドで〇〇様の『テーマ』を深く読み解いてまいります〜」という温かな導入メッセージを書いてください。
-・P.16（ケルト十字解説 ①：1〜5枚目）：1枚目（現状）、2枚目（障害/鍵）、3枚目（顕在意識）、4枚目（潜在意識）、5枚目（過去）の5枚だけを解説します。見出しと空行を含めてA4下端で見切れないよう、1枚あたり約110〜125文字・全体で必ず600〜670文字以内に凝縮してまとめてください。
-・P.17（ケルト十字解説 ②：6〜10枚目）：6枚目（近未来）、7枚目（本人の立場）、8枚目（周囲の環境）、9枚目（願望と恐れ）、10枚目（最終結果）の5枚と、最後に短い総合お守りメッセージ（2〜3行）を添えます。見出しと空行を含めてA4下端で見切れないよう、全体で必ず560〜630文字以内に凝縮してまとめてください。
-・【重要】アスタリスク（** や *）などのMarkdown記号は一切使わず、「【1. 現状：〇〇（正位置）】」のように綺麗な日本語の括弧で書いてください。
-
-【出力フォーマット（必ずこの3つの見出しを含めること）】
-=== 【P.15】 タイトル ===
-（導入メッセージ：220〜280文字）
-
-=== 【P.16】 タイトル ===
-（1〜5枚目のリーディング：700〜780文字以内）
-
-=== 【P.17】 タイトル ===
-（6〜10枚目のリーディング：700〜780文字以内）`;
-
-            const userPrompt = `【お客様名】${metaData.client}
-【占いの内容・相談テーマ】${contextText || '現在の状況と今後の展開（ケルト十字スプレッド）'}
-
-上記の情報${tarotImageBase64 ? 'と添付されたタロットカードの写真' : ''}をもとに、ブランドの世界観たっぷりのケルト十字タロット鑑定結果（P.15導入・P.16前半・P.17後半の3ページ分）を作成してください。`;
-
-            const parts = [{ text: userPrompt }];
-            if (tarotImageBase64 && tarotImageMimeType) {
-                parts.push({
-                    inlineData: {
-                        mimeType: tarotImageMimeType,
-                        data: tarotImageBase64
-                    }
-                });
-            }
-
-            showLoading('タロット画像とテーマを読み込んで鑑定中...');
-            try {
-                const data = await callGeminiWithRetry(apiKey, {
-                    systemInstruction: { parts: [{ text: systemInstruction }] },
-                    contents: [{ parts: parts }]
-                }, 'タロット画像とテーマを読み込んで鑑定中...');
-
-                const resultText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-                document.getElementById('tarot-result-output').value = resultText.trim();
-                document.getElementById('tarot-result-chars').textContent = `${resultText.trim().length} 文字`;
-                triggerAutoSave();
-                showToast('タロット鑑定結果（扉＋解説2P）の生成が完了しました！');
-            } catch (err) {
-                showToast(`エラー: ${err.message}`);
-            } finally {
-                hideLoading();
-            }
-        }
-        function applyTarotToPages() {
-            const text = document.getElementById('tarot-result-output').value.trim();
-            if (!text) {
-                showToast('反映するタロット鑑定結果がありません');
-                return;
-            }
-
-            // 必ず17ページ分（P.1〜P.17）の枠を確保する
-            while (pagesData.length < 17) {
-                const newNum = pagesData.length + 1;
-                pagesData.push({
-                    pageNumber: newNum,
-                    title: `第${newNum}ページ`,
-                    subtitle: '',
-                    body: '',
-                    hasContent: false,
-                    isTarotIntro: newNum === 15
-                });
-            }
-
-            const defaultTitles = currentBrand === 'haruka'
-                ? [
-                    { title: '特別鑑定：ハルカのケルト十字タロットリーディング', sub: 'カードが映し出す今のあなたへのメッセージ' },
-                    { title: 'ケルト十字リーディング解説 ①（1〜5枚目）', sub: '現状・心の鍵・顕在意識と潜在意識・過去' },
-                    { title: 'ケルト十字リーディング解説 ②（6〜10枚目）', sub: '近未来・本音・周囲の環境・最終結果と恋のお守り' }
-                ]
-                : currentBrand === 'ihane'
-                    ? [
-                        { title: '特別鑑定：ケルト十字が奏でる魂のタロット', sub: 'カードが映し出す今のあなたへの旋律' },
-                        { title: 'ケルト十字リーディング解説 ①（1〜5枚目）', sub: '現状・鍵・顕在意識と潜在意識・過去のリズム' },
-                        { title: 'ケルト十字リーディング解説 ②（6〜10枚目）', sub: '近未来・あなたの立場・周囲の響き・最終結果' }
-                    ]
-                    : [
-                        { title: '特別鑑定：ネロリのケルト十字タロットリーディング', sub: 'カードと香りが映し出す今のあなたへのメッセージ' },
-                        { title: 'ケルト十字リーディング解説 ①（1〜5枚目）', sub: '現状・鍵となる課題・顕在意識と潜在意識・過去' },
-                        { title: 'ケルト十字リーディング解説 ②（6〜10枚目）', sub: '近未来・あなたの立場・周囲の環境・最終結果' }
-                    ];
-
-            const p15Match = text.match(/^.*【?\s*P\.?\s*15\s*】?\s*(.*?)(?:\s*=+)?$/m);
-            const p16Match = text.match(/^.*【?\s*P\.?\s*16\s*】?\s*(.*?)(?:\s*=+)?$/m);
-            const p17Match = text.match(/^.*【?\s*P\.?\s*17\s*】?\s*(.*?)(?:\s*=+)?$/m);
-
-            if (p15Match && p16Match && p17Match) {
-                const p15Body = text.slice(p15Match.index + p15Match[0].length, p16Match.index).trim();
-                const p16Body = text.slice(p16Match.index + p16Match[0].length, p17Match.index).trim();
-                const p17Body = text.slice(p17Match.index + p17Match[0].length).trim();
-
-                pagesData[14].title = p15Match[1].replace(/^=+\s*|\s*=+$/g, '').trim() || defaultTitles[0].title;
-                pagesData[14].subtitle = defaultTitles[0].sub;
-                pagesData[14].body = p15Body;
-                pagesData[14].hasContent = true;
-                pagesData[14].isTarotIntro = true;
-
-                pagesData[15].title = p16Match[1].replace(/^=+\s*|\s*=+$/g, '').trim() || defaultTitles[1].title;
-                pagesData[15].subtitle = defaultTitles[1].sub;
-                pagesData[15].body = p16Body;
-                pagesData[15].hasContent = true;
-
-                pagesData[16].title = p17Match[1].replace(/^=+\s*|\s*=+$/g, '').trim() || defaultTitles[2].title;
-                pagesData[16].subtitle = defaultTitles[2].sub;
-                pagesData[16].body = p17Body;
-                pagesData[16].hasContent = true;
-            } else if (p15Match && p16Match) {
-                const p15Body = text.slice(p15Match.index + p15Match[0].length, p16Match.index).trim();
-                const p16Body = text.slice(p16Match.index + p16Match[0].length).trim();
-
-                pagesData[14].title = defaultTitles[0].title;
-                pagesData[14].subtitle = defaultTitles[0].sub;
-                pagesData[14].body = `本日は、ケルト十字スプレッドで${metaData.client}の今の状況を深く読み解いてまいります。タロットカードからのメッセージと共に、心に寄り添うエッセンスをお届けいたしますね。どうぞ、ゆったりと心を開いて、ご自身の内なる声に耳を傾けてみてください。`;
-                pagesData[14].hasContent = true;
-                pagesData[14].isTarotIntro = true;
-
-                pagesData[15].title = p15Match[1].replace(/^=+\s*|\s*=+$/g, '').trim() || defaultTitles[1].title;
-                pagesData[15].subtitle = defaultTitles[1].sub;
-                pagesData[15].body = p15Body;
-                pagesData[15].hasContent = true;
-
-                pagesData[16].title = p16Match[1].replace(/^=+\s*|\s*=+$/g, '').trim() || defaultTitles[2].title;
-                pagesData[16].subtitle = defaultTitles[2].sub;
-                pagesData[16].body = p16Body;
-                pagesData[16].hasContent = true;
-            } else {
-                const paragraphs = text.split(/\n+/).filter(p => p.trim().length > 0);
-                const halfLen = Math.ceil(text.length / 2);
-                let part1 = [];
-                let part2 = [];
-                let acc = 0;
-                paragraphs.forEach(p => {
-                    if (acc < halfLen) {
-                        part1.push(p);
-                        acc += p.length;
-                    } else {
-                        part2.push(p);
-                    }
-                });
-
-                pagesData[14].title = defaultTitles[0].title;
-                pagesData[14].subtitle = defaultTitles[0].sub;
-                pagesData[14].body = `本日は、ケルト十字スプレッドで${metaData.client}の今の状況を深く読み解いてまいります。タロットカードからのメッセージと共に、心に寄り添うエッセンスをお届けいたしますね。どうぞ、ゆったりと心を開いて、ご自身の内なる声に耳を傾けてみてください。`;
-                pagesData[14].hasContent = true;
-                pagesData[14].isTarotIntro = true;
-
-                pagesData[15].title = defaultTitles[1].title;
-                pagesData[15].subtitle = defaultTitles[1].sub;
-                pagesData[15].body = part1.join('\n\n');
-                pagesData[15].hasContent = true;
-
-                pagesData[16].title = defaultTitles[2].title;
-                pagesData[16].subtitle = defaultTitles[2].sub;
-                pagesData[16].body = part2.join('\n\n');
-                pagesData[16].hasContent = true;
-            }
-
-            initPageSelector();
-            renderAllPages();
-            triggerAutoSave();
-            showToast('P.15（展開写真＆導入扉）とP.16・P.17（解説）に反映しました！');
-
-            setTimeout(() => {
-                const targetPageEl = document.getElementById('preview-page-15');
-                if (targetPageEl) {
-                    targetPageEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }
-            }, 150);
-        }
-
-        async function callGeminiWithRetry(apiKey, payload, loadingText = 'Gemini AIがリーディング中...') {
-            const modelsToTry = ['gemini-2.5-flash', 'gemini-2.0-flash'];
-            let lastError = null;
-
-            for (const modelName of modelsToTry) {
-                for (let attempt = 1; attempt <= 2; attempt++) {
-                    if (attempt > 1) {
-                        showLoading(`${loadingText}（サーバー混雑中のため再試行 ${attempt}/2...）`);
-                        await new Promise(resolve => setTimeout(resolve, 1500 * attempt));
-                    }
-                    try {
-                        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify(payload)
-                        });
-                        const data = await response.json();
-                        if (!response.ok) {
-                            const status = response.status;
-                            const msg = data.error?.message || `HTTP ${status}`;
-                            if (status === 503 || status === 429) {
-                                lastError = new Error('GoogleのAIサーバーが現在混み合っています。少し時間をおいて再度お試しください。');
-                                continue;
-                            }
-                            throw new Error(msg);
-                        }
-                        return data;
-                    } catch (err) {
-                        lastError = err;
-                        if (!err.message.includes('混み合って')) {
-                            throw err;
-                        }
-                    }
-                }
-            }
-            throw lastError || new Error('AIサーバーとの通信に失敗しました');
-        }
-
-        function applyTarotToPages15And16() {
-            const text = document.getElementById('tarot-result-output').value.trim();
-            if (!text) {
-                showToast('反映するタロット鑑定結果がありません');
-                return;
-            }
-
-            // ブランド別のデフォルト見出し設定
-            const defaultTitles = currentBrand === 'haruka'
-                ? [
-                    { title: '特別付録：ハルカのケルト十字リーディング ①', sub: '現状・心の奥の本音・近未来への流れ（1〜6枚目）' },
-                    { title: '特別付録：ハルカのケルト十字リーディング ②', sub: '周囲の環境・最終結果と恋のお守りメッセージ（7〜10枚目）' }
-                ]
-                : currentBrand === 'ihane'
-                    ? [
-                        { title: '特別付録：ケルト十字が奏でる魂の旋律 ①', sub: '現状・深層意識・過去から近未来へのリズム（1〜6枚目）' },
-                        { title: '特別付録：ケルト十字が奏でる魂の旋律 ②', sub: '周囲の響き・最終結果と未来へのエール（7〜10枚目）' }
-                    ]
-                    : [
-                        { title: '特別付録：ネロリのケルト十字タロット鑑定 ①', sub: '現状・深層心理・過去から近未来への流れ（1〜6枚目）' },
-                        { title: '特別付録：ネロリのケルト十字タロット鑑定 ②', sub: '周囲の環境・最終結果と香りのお守り処方（7〜10枚目）' }
-                    ];
-
-            // 【P.15】と【P.16】の区切りがあれば分離、なければ半分付近の段落で綺麗に2分割
-            const p15Match = text.match(/^(?:=+\s*)?【\s*P\.?\s*15\s*】\s*(.*?)(?:\s*=+)?$/m);
-            const p16Match = text.match(/^(?:=+\s*)?【\s*P\.?\s*16\s*】\s*(.*?)(?:\s*=+)?$/m);
-
-            if (p15Match && p16Match) {
-                const p15Start = p15Match.index + p15Match[0].length;
-                const p15Body = text.slice(p15Start, p16Match.index).trim();
-                const p16Start = p16Match.index + p16Match[0].length;
-                const p16Body = text.slice(p16Start).trim();
-
-                pagesData[14].title = p15Match[1].trim() || defaultTitles[0].title;
-                pagesData[14].subtitle = defaultTitles[0].sub;
-                pagesData[14].body = p15Body;
-                pagesData[14].hasContent = true;
-
-                pagesData[15].title = p16Match[1].trim() || defaultTitles[1].title;
-                pagesData[15].subtitle = defaultTitles[1].sub;
-                pagesData[15].body = p16Body;
-                pagesData[15].hasContent = true;
-            } else {
-                // 手動入力やマーカーなしの場合は段落単位で前半（15P）・後半（16P）に均等分割
-                const paragraphs = text.split(/\n+/).filter(p => p.trim().length > 0);
-                const halfLen = Math.ceil(text.length / 2);
-                let part1 = [];
-                let part2 = [];
-                let acc = 0;
-                paragraphs.forEach(p => {
-                    if (acc < halfLen) {
-                        part1.push(p);
-                        acc += p.length;
-                    } else {
-                        part2.push(p);
-                    }
-                });
-
-                pagesData[14].title = defaultTitles[0].title;
-                pagesData[14].subtitle = defaultTitles[0].sub;
-                pagesData[14].body = part1.join('\n\n');
-                pagesData[14].hasContent = true;
-
-                pagesData[15].title = defaultTitles[1].title;
-                pagesData[15].subtitle = defaultTitles[1].sub;
-                pagesData[15].body = part2.join('\n\n');
-                pagesData[15].hasContent = true;
-            }
-
-            initPageSelector();
-            renderAllPages();
-            triggerAutoSave();
-            showToast('P.15・P.16の2ページにケルト十字タロット鑑定を反映しました！');
-        }
-
-        function copyTarotResultOnly() {
-            const text = document.getElementById('tarot-result-output').value.trim();
-            if (!text) {
-                showToast('コピーするタロット結果がありません');
-                return;
-            }
-            copyTextSafe(text, 'タロット鑑定結果をコピーしました！');
-        }
-
-        function applyTarotToPage14() {
-            const text = document.getElementById('tarot-result-output').value.trim();
-            if (!text) {
-                showToast('反映するタロット鑑定結果がありません');
-                return;
-            }
-            pagesData[13].title = currentBrand === 'haruka'
-                ? '最終章：ハルカのタロット特別リーディング'
-                : currentBrand === 'ihane'
-                    ? '最終章：星とタロットが奏でる未来の旋律'
-                    : '最終章：ネロリのタロット＆香りのお守りメッセージ';
-            pagesData[13].subtitle = 'カードが映し出す今のあなたへの特別な導き';
-            pagesData[13].body = text;
-            pagesData[13].hasContent = true;
-
-            initPageSelector();
-            renderAllPages();
-            showToast('14ページ目（最終章）にタロット鑑定結果を反映しました！');
-        }
-
-        // =====================================================================
-        // Gemini API 連携（イハネ用歌詞生成）
-        // =====================================================================
-        function openApiModal() {
-            document.getElementById('api-modal').classList.remove('hidden');
-            document.getElementById('api-modal').classList.add('flex');
-            const saved = localStorage.getItem('gemini_api_key') || '';
-            const input = document.getElementById('gemini-api-key-input');
-            input.type = 'password';
-            document.getElementById('api-key-eye-icon').className = 'fa-regular fa-eye';
-            input.value = saved;
-        }
-
-        function toggleApiKeyVisibility() {
-            const input = document.getElementById('gemini-api-key-input');
-            const icon = document.getElementById('api-key-eye-icon');
-            if (input.type === 'password') {
-                input.type = 'text';
-                icon.className = 'fa-regular fa-eye-slash';
-            } else {
-                input.type = 'password';
-                icon.className = 'fa-regular fa-eye';
-            }
-        }
-
-        function closeApiModal() {
-            document.getElementById('api-modal').classList.add('hidden');
-            document.getElementById('api-modal').classList.remove('flex');
-        }
-
-        function saveApiKey() {
-            const key = document.getElementById('gemini-api-key-input').value.trim();
-            if (!key) {
-                showToast('APIキーを入力してください');
-                return;
-            }
-            if (key.length > 200 || /\s/.test(key) || key.includes('【P.')) {
-                showToast('APIキーの形式が正しくありません（鑑定文ではなくAPIキーを入力してください）');
-                return;
-            }
-            localStorage.setItem('gemini_api_key', key);
-            checkSavedApiKey();
-            closeApiModal();
-            showToast('Gemini APIキーを保存しました');
-        }
-
-        function clearApiKey() {
-            localStorage.removeItem('gemini_api_key');
-            document.getElementById('gemini-api-key-input').value = '';
-            checkSavedApiKey();
-            showToast('APIキーを削除しました');
-        }
-
-        function checkSavedApiKey() {
-            const key = (localStorage.getItem('gemini_api_key') || '').trim();
-            const statusText = document.getElementById('api-status-text');
-            const statusBtn = document.getElementById('api-status-btn');
-            if (key && key.length <= 200 && !/\s/.test(key) && !key.includes('【P.')) {
-                statusText.textContent = 'API連携済';
-                statusBtn.classList.add('border-emerald-500/60', 'text-emerald-300');
-            } else {
-                if (key) {
-                    localStorage.removeItem('gemini_api_key');
-                }
-                statusText.textContent = 'Gemini API設定';
-                statusBtn.classList.remove('border-emerald-500/60', 'text-emerald-300');
-            }
-        }
-
-        async function generateLyricsWithGemini() {
-            const apiKey = (localStorage.getItem('gemini_api_key') || '').trim();
-            if (!apiKey || apiKey.length > 200 || /\s/.test(apiKey) || apiKey.includes('【P.')) {
+        async function generateTarotReading() {
+            const apiKey = getSavedApiKey();
+            if (!apiKey) {
                 openApiModal();
                 showToast('先にGemini APIキーを設定してください');
                 return;
             }
+            if (!tarotImageBase64) {
+                showToast('先にタロット展開写真をアップロードしてください');
+                return;
+            }
 
-            const sampleContext = pagesData.slice(0, 4).map(p => p.body).join('\n').slice(0, 1800);
-            showLoading('星の配置からテーマ楽曲と歌詞を作曲中...');
+            const clientName = document.getElementById('setting-client-name')?.value || 'お客様';
+            const question = document.getElementById('tarot-question-input')?.value || '総合運・今の魂へのメッセージ';
 
-            const prompt = `あなたは「イハネ（占星術と音楽）」の作詞家です。
-以下の占星術鑑定の内容をもとに、相談者（${metaData.client}）の魂に寄り添うオリジナルイメージソングの「楽曲タイトル」「曲調イメージ」「歌詞（2番まで、A4ページに美しく収まる12〜16行程度）」を作成してください。
+            const personaPrompts = {
+                neroli: 'あなたは「ネロリの小部屋」のオーナーセラピスト・ネロリです。優しく穏やかで包容力のある敬語を使い、各カードのリーディングに寄り添う「おすすめのアロマ（精油）」の香りも自然に添えてください。',
+                ihane: 'あなたは「イハネ」の鑑定士です。魂の旋律や心の共鳴を大切にする透明感あふれる美しい言葉遣いで鑑定してください。',
+                haruka: 'あなたは「AI専属占い師ハルカ」です。温かく親身で、希望と安心感を届ける優しい語り口で鑑定してください。'
+            };
 
-必ず以下のJSON形式のみで出力してください：
-{
-  "songTitle": "楽曲タイトル",
-  "songStyle": "曲調や楽器のイメージ",
-  "lyrics": "歌詞本文（改行を含む）"
-}
+            const prompt = `${personaPrompts[currentBrand]}
 
-【鑑定内容の抜粋】
-${sampleContext}`;
+添付されたケルト十字スプレッド（10枚展開）のタロットカード写真を丁寧に読み解き、以下の3ページ構成（見出しタグ厳守・Markdownの**や#などの記号は一切使わないこと）で鑑定書を作成してください。
 
+相談者名：${clientName}
+ご相談テーマ：${question}
+
+【出力フォーマット厳守】
+=== 【P.15】タロットリーディング 〜ケルト十字スプレッド〜 ===
+（ここに220〜300文字程度で、本日のケルト十字スプレッド導入メッセージと全体の雰囲気を記載）
+
+=== 【P.16】ケルト十字解説 ①：1〜5枚目（現状・課題・意識・過去） ===
+（ここに合計600〜680文字以内で、1枚目〜5枚目のカード名・正逆位置と簡潔で深い読み解きを記載。各カードは【1. 現状：〇〇（正位置）】のように表記）
+
+=== 【P.17】ケルト十字解説 ②：6〜10枚目（近未来・周囲・最終結果と総合助言） ===
+（ここに合計580〜650文字以内で、6枚目〜10枚目のカード名・正逆位置の読み解きと、最後の総合お守りメッセージを記載。A4の1ページにピタッと収まる長さにしてください）`;
+
+            showLoading('タロット写真を読み解き、3ページ分の鑑定書を生成中...');
             try {
-                const data = await callGeminiWithRetry(apiKey, {
-                    contents: [{ parts: [{ text: prompt }] }],
-                    generationConfig: { responseMimeType: "application/json" }
-                }, '星の配置からテーマ楽曲と歌詞を作曲中...');
+                const base64Data = tarotImageBase64.split(',')[1];
+                const resultText = await callGeminiWithRetry(apiKey, [
+                    { text: prompt },
+                    { inline_data: { mime_type: tarotImageMime, data: base64Data } }
+                ]);
 
-                const resultJson = JSON.parse(data.candidates[0].content.parts[0].text);
-                document.getElementById('meta-ihane-song-title').value = resultJson.songTitle || metaData.ihaneSongTitle;
-                document.getElementById('meta-ihane-song-style').value = resultJson.songStyle || metaData.ihaneSongStyle;
-                document.getElementById('meta-ihane-lyrics').value = resultJson.lyrics || metaData.ihaneLyrics;
-                updateStateFromInputs();
-                showToast('オリジナル楽曲と歌詞を生成しました！');
+                const cleaned = cleanMarkdownSymbols(resultText);
+                document.getElementById('tarot-generated-text').value = cleaned;
+                document.getElementById('tarot-result-box').classList.remove('hidden');
+                showToast('タロット鑑定文が完成しました！「15〜17Pに反映」を押してください');
             } catch (err) {
-                showToast(`歌詞生成エラー: ${err.message}`);
+                showToast('AI生成エラー: ' + err.message);
             } finally {
                 hideLoading();
             }
         }
 
-        // =====================================================================
-        // サンプルデータ生成（実際に送っていただいた形式のサンプルを初期表示）
-        // =====================================================================
-        function loadSampleData(silent = false) {
-            const sampleText = `=== 【P.1】 表紙・プロローグ ===
+        function applyTarotToPages() {
+            const raw = document.getElementById('tarot-generated-text').value.trim();
+            if (!raw) return;
+
+            ensurePageSlots(17);
+
+            const p15Match = raw.match(/【\s*P\.?\s*15\s*】[^\n]*\n([\s\S]*?)(?=(?:={2,}\s*)?【\s*P\.?\s*16\s*】|$)/);
+            const p16Match = raw.match(/【\s*P\.?\s*16\s*】[^\n]*\n([\s\S]*?)(?=(?:={2,}\s*)?【\s*P\.?\s*17\s*】|$)/);
+            const p17Match = raw.match(/【\s*P\.?\s*17\s*】[^\n]*\n([\s\S]*)$/);
+
+            pagesData[14].title = 'タロットリーディング 〜ケルト十字スプレッド〜';
+            pagesData[14].subtitle = '今のあなたへ贈る10枚の光のメッセージ';
+            pagesData[14].body = cleanMarkdownSymbols(p15Match ? p15Match[1] : raw.slice(0, 300));
+            pagesData[14].isTarotCover = true;
+
+            pagesData[15].title = 'ケルト十字解説 ①：1〜5枚目';
+            pagesData[15].subtitle = '現状の核・障害・顕在意識・潜在意識・過去';
+            pagesData[15].body = cleanMarkdownSymbols(p16Match ? p16Match[1] : '');
+            pagesData[15].isTarotPage = true;
+
+            pagesData[16].title = 'ケルト十字解説 ②：6〜10枚目';
+            pagesData[16].subtitle = '近未来・あなたの立場・周囲の環境・最終結果';
+            pagesData[16].body = cleanMarkdownSymbols(p17Match ? p17Match[1] : '');
+            pagesData[16].isTarotPage = true;
+
+            renderAllPages();
+            renderPageEditors();
+            triggerAutoSave();
+            showToast('P.15（展開写真扉）・P.16・P.17にタロット鑑定を反映しました！');
+
+            const targetEl = document.getElementById('preview-page-15');
+            if (targetEl) {
+                targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        // イハネ歌詞生成
+        async function generateIhaneLyrics() {
+            const apiKey = getSavedApiKey();
+            if (!apiKey) {
+                openApiModal();
+                showToast('先にGemini APIキーを設定してください');
+                return;
+            }
+            const sourceText = pagesData.slice(0, 13).map(p => p.body).join('\n').slice(0, 3000);
+            const clientName = document.getElementById('setting-client-name')?.value || 'あなた';
+
+            showLoading('魂のイメージソング歌詞を紡いでいます...');
+            try {
+                const prompt = `以下の鑑定書の内容からインスピレーションを受け、「${clientName}」のための温かく美しいイメージソングの歌詞（1番・サビ・2番・大サビ、合計450〜550文字程度）を作成してください。Markdown記号（**や#）は使わないでください。\n\n${sourceText}`;
+                const lyrics = await callGeminiWithRetry(apiKey, [{ text: prompt }]);
+                document.getElementById('generated-lyrics-text').value = cleanMarkdownSymbols(lyrics);
+                document.getElementById('lyrics-result-area').classList.remove('hidden');
+                showToast('イメージソング歌詞を生成しました！');
+            } catch (err) {
+                showToast('歌詞生成エラー: ' + err.message);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        function applyLyricsToP14() {
+            const lyrics = document.getElementById('generated-lyrics-text').value.trim();
+            if (!lyrics) return;
+            ensurePageSlots(14);
+            pagesData[13].title = 'あなただけの魂のイメージソング';
+            pagesData[13].subtitle = '星と音の共鳴詩';
+            pagesData[13].body = cleanMarkdownSymbols(lyrics);
+            renderAllPages();
+            renderPageEditors();
+            triggerAutoSave();
+            showToast('P.14にイメージソング歌詞を反映しました！');
+        }
+
+        // --- Gemini API 呼び出し ---
+        async function callGeminiWithRetry(apiKey, parts) {
+            const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+            let lastError = null;
+
+            for (const model of models) {
+                for (let attempt = 1; attempt <= 3; attempt++) {
+                    try {
+                        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+                        const res = await fetch(url, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                contents: [{ parts }]
+                            })
+                        });
+
+                        if (res.status === 503 || res.status === 429) {
+                            showLoading(`AIサーバーが混み合っています。自動で再試行中... (${attempt}/3)`);
+                            await new Promise(r => setTimeout(r, 2000 * attempt));
+                            continue;
+                        }
+
+                        const data = await res.json();
+                        if (!res.ok) {
+                            throw new Error(data.error?.message || `HTTP ${res.status}`);
+                        }
+
+                        const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                        if (!text) throw new Error('AIからテキストが返されませんでした');
+                        return text;
+                    } catch (err) {
+                        lastError = err;
+                        if (attempt < 3) {
+                            await new Promise(r => setTimeout(r, 1500));
+                        }
+                    }
+                }
+            }
+            throw lastError || new Error('Gemini APIの呼び出しに失敗しました');
+        }
+
+        // --- APIキー管理 ---
+        function getSavedApiKey() {
+            return (localStorage.getItem('gemini_api_key_studio') || '').trim();
+        }
+
+        function openApiModal() {
+            const modal = document.getElementById('api-modal');
+            const input = document.getElementById('gemini-api-key-input');
+            input.value = getSavedApiKey();
+            modal.classList.remove('hidden');
+        }
+
+        function closeApiModal() {
+            document.getElementById('api-modal').classList.add('hidden');
+        }
+
+        function toggleApiKeyVisibility() {
+            const input = document.getElementById('gemini-api-key-input');
+            input.type = input.type === 'password' ? 'text' : 'password';
+        }
+
+        function saveGeminiApiKey() {
+            const val = document.getElementById('gemini-api-key-input').value.trim();
+            if (val && !val.startsWith('AIza') && !val.startsWith('AQ.')) {
+                showToast('APIキーは「AIza」または「AQ.」から始まる文字列を入力してください');
+                return;
+            }
+            localStorage.setItem('gemini_api_key_studio', val);
+            updateApiButtonStatus();
+            closeApiModal();
+            showToast(val ? 'Gemini APIキーを保存しました！' : 'APIキーを削除しました');
+        }
+
+        function updateApiButtonStatus() {
+            const btn = document.getElementById('btn-api-status');
+            if (!btn) return;
+            if (getSavedApiKey()) {
+                btn.className = 'px-2.5 py-1.5 bg-emerald-800 hover:bg-emerald-700 text-emerald-200 border border-emerald-500/50 rounded-lg text-xs font-bold transition flex items-center gap-1';
+                btn.innerHTML = '<span>✅</span><span>API連携済</span>';
+            } else {
+                btn.className = 'px-2.5 py-1.5 bg-slate-700 hover:bg-slate-600 text-amber-300 border border-amber-500/40 rounded-lg text-xs font-bold transition flex items-center gap-1';
+                btn.innerHTML = '<span>🔑</span><span>Gemini API設定</span>';
+            }
+        }
+
+        // --- 純粋PDF直接生成（スマホ・WebView・PC全対応） ---
+        async function downloadCleanPdf() {
+            const pages = Array.from(document.querySelectorAll('#pages-preview-container .a4-page'));
+            if (pages.length === 0) {
+                showToast('出力するページがありません');
+                return;
+            }
+
+            const clientName = (document.getElementById('setting-client-name')?.value || '鑑定書').replace(/\s+/g, '_');
+            const filename = `${clientName}_鑑定書.pdf`;
+            lastGeneratedPdfFilename = filename;
+
+            showLoading(`PDFを作成中...（1 / ${pages.length} ページ目）`);
+
+            // 撮影用ステージ（ローディング画面の裏側・最前面付近に配置してiOS Safariでの描画抜けを防止）
+            const stage = document.createElement('div');
+            stage.style.position = 'fixed';
+            stage.style.left = '0';
+            stage.style.top = '0';
+            stage.style.width = '794px';
+            stage.style.height = '1123px';
+            stage.style.zIndex = '40';
+            stage.style.pointerEvents = 'none';
+            stage.style.overflow = 'hidden';
+            stage.style.backgroundColor = '#ffffff';
+            document.body.appendChild(stage);
+
+            try {
+                const JsPDFClass = (window.jspdf && window.jspdf.jsPDF) ? window.jspdf.jsPDF : window.jsPDF;
+                if (!JsPDFClass) {
+                    throw new Error('PDFライブラリの読み込みが完了していません。数秒待ってからもう一度お試しください。');
+                }
+                const pdfDoc = new JsPDFClass({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+
+                for (let i = 0; i < pages.length; i++) {
+                    showLoading(`PDFを作成中...（${i + 1} / ${pages.length} ページ目）`);
+                    stage.innerHTML = '';
+
+                    const clone = pages[i].cloneNode(true);
+                    clone.style.margin = '0';
+                    clone.style.boxShadow = 'none';
+                    clone.style.width = '794px';
+                    clone.style.height = '1123px';
+                    clone.style.transform = 'none';
+                    clone.querySelectorAll('.no-print').forEach(el => el.remove());
+                    stage.appendChild(clone);
+
+                    await new Promise(r => setTimeout(r, 120));
+
+                    const canvas = await html2pdf().set({
+                        margin: 0,
+                        html2canvas: {
+                            scale: 2,
+                            useCORS: true,
+                            logging: false,
+                            width: 794,
+                            height: 1123,
+                            windowWidth: 794,
+                            windowHeight: 1123,
+                            scrollX: 0,
+                            scrollY: 0
+                        }
+                    }).from(clone).toCanvas().get('canvas');
+
+                    const imgDataUrl = canvas.toDataURL('image/jpeg', 0.95);
+                    if (i > 0) {
+                        pdfDoc.addPage('a4', 'portrait');
+                    }
+                    pdfDoc.addImage(imgDataUrl, 'JPEG', 0, 0, 210, 297);
+                }
+
+                // Blob生成＆ダウンロード試行（スマホ・アプリ内ブラウザ対策）
+                if (lastGeneratedPdfUrl) {
+                    URL.revokeObjectURL(lastGeneratedPdfUrl);
+                }
+                lastGeneratedPdfBlob = pdfDoc.output('blob');
+                lastGeneratedPdfUrl = URL.createObjectURL(lastGeneratedPdfBlob);
+
+                // 1. 通常のリンククリックによるダウンロード試行
+                const link = document.createElement('a');
+                link.href = lastGeneratedPdfUrl;
+                link.download = filename;
+                link.style.display = 'none';
+                document.body.appendChild(link);
+                link.click();
+                setTimeout(() => link.remove(), 500);
+
+                // 2. モバイルやWebViewで自動保存がブロックされた場合でも確実に保存できるモーダルを表示
+                const directLink = document.getElementById('pdf-direct-link');
+                directLink.href = lastGeneratedPdfUrl;
+                directLink.download = filename;
+
+                const shareBtn = document.getElementById('pdf-share-btn');
+                if (navigator.canShare && navigator.share) {
+                    shareBtn.classList.remove('hidden');
+                } else {
+                    shareBtn.classList.add('hidden');
+                }
+
+                document.getElementById('pdf-download-modal').classList.remove('hidden');
+                showToast(`「${filename}」（全${pages.length}ページ）を作成しました！`);
+            } catch (err) {
+                console.error(err);
+                showToast('PDF生成エラー: ' + err.message);
+            } finally {
+                stage.remove();
+                hideLoading();
+            }
+        }
+
+        async function shareGeneratedPdf() {
+            if (!lastGeneratedPdfBlob) return;
+            try {
+                const file = new File([lastGeneratedPdfBlob], lastGeneratedPdfFilename, { type: 'application/pdf' });
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({
+                        files: [file],
+                        title: lastGeneratedPdfFilename
+                    });
+                } else {
+                    window.open(lastGeneratedPdfUrl, '_blank');
+                }
+            } catch (e) {
+                if (e.name !== 'AbortError') {
+                    window.open(lastGeneratedPdfUrl, '_blank');
+                }
+            }
+        }
+
+        function closePdfModal() {
+            document.getElementById('pdf-download-modal').classList.add('hidden');
+        }
+
+        // --- JSON保存・読込・自動保存 ---
+        function triggerAutoSave() {
+            try {
+                const payload = {
+                    brand: currentBrand,
+                    clientName: document.getElementById('setting-client-name')?.value || '',
+                    mainTitle: document.getElementById('setting-main-title')?.value || '',
+                    brandSubtitle: document.getElementById('setting-brand-subtitle')?.value || '',
+                    date: document.getElementById('setting-date')?.value || '',
+                    bulkText: document.getElementById('bulk-reading-input')?.value || '',
+                    pagesData,
+                    tarotImageBase64
+                };
+                localStorage.setItem('astrology_studio_autosave_v2', JSON.stringify(payload));
+            } catch (e) {
+                try {
+                    const lite = {
+                        brand: currentBrand,
+                        clientName: document.getElementById('setting-client-name')?.value || '',
+                        mainTitle: document.getElementById('setting-main-title')?.value || '',
+                        brandSubtitle: document.getElementById('setting-brand-subtitle')?.value || '',
+                        date: document.getElementById('setting-date')?.value || '',
+                        bulkText: document.getElementById('bulk-reading-input')?.value || '',
+                        pagesData
+                    };
+                    localStorage.setItem('astrology_studio_autosave_v2', JSON.stringify(lite));
+                } catch (_) {}
+            }
+        }
+
+        function restoreFromLocalStorage() {
+            try {
+                const saved = localStorage.getItem('astrology_studio_autosave_v2');
+                if (!saved) return;
+                const data = JSON.parse(saved);
+                if (data.brand && BRAND_PRESETS[data.brand]) {
+                    currentBrand = data.brand;
+                }
+                if (data.clientName) document.getElementById('setting-client-name').value = data.clientName;
+                if (data.mainTitle) document.getElementById('setting-main-title').value = data.mainTitle;
+                if (data.brandSubtitle) document.getElementById('setting-brand-subtitle').value = data.brandSubtitle;
+                if (data.date) document.getElementById('setting-date').value = data.date;
+                if (data.bulkText) {
+                    document.getElementById('bulk-reading-input').value = data.bulkText;
+                    updateBulkCharCount();
+                }
+                if (Array.isArray(data.pagesData) && data.pagesData.length > 0) {
+                    pagesData = data.pagesData;
+                    ensurePageSlots(17);
+                }
+                if (data.tarotImageBase64) {
+                    tarotImageBase64 = data.tarotImageBase64;
+                    const previewImg = document.getElementById('tarot-upload-preview');
+                    previewImg.src = tarotImageBase64;
+                    previewImg.classList.remove('hidden');
+                    document.getElementById('tarot-upload-placeholder').classList.add('hidden');
+                }
+            } catch (e) {
+                console.warn('復元スキップ:', e);
+            }
+        }
+
+        function saveProjectJson() {
+            const payload = {
+                brand: currentBrand,
+                clientName: document.getElementById('setting-client-name')?.value || '',
+                mainTitle: document.getElementById('setting-main-title')?.value || '',
+                brandSubtitle: document.getElementById('setting-brand-subtitle')?.value || '',
+                date: document.getElementById('setting-date')?.value || '',
+                bulkText: document.getElementById('bulk-reading-input')?.value || '',
+                pagesData,
+                tarotImageBase64
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `${payload.clientName || '鑑定書'}_データ.json`;
+            a.click();
+            showToast('作業データをJSONで保存しました！');
+        }
+
+        function loadProjectJson(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    localStorage.setItem('astrology_studio_autosave_v2', JSON.stringify(data));
+                    restoreFromLocalStorage();
+                    switchBrand(currentBrand);
+                    renderAllPages();
+                    renderPageEditors();
+                    showToast('保存データを読み込みました！');
+                } catch (err) {
+                    showToast('JSONファイルの読み込みに失敗しました');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function clearAllData() {
+            document.getElementById('reset-modal').classList.remove('hidden');
+        }
+
+        function executeClearAllData() {
+            document.getElementById('reset-modal').classList.add('hidden');
+            localStorage.removeItem('astrology_studio_autosave_v2');
+            pagesData = createEmptyPages();
+            tarotImageBase64 = '';
+            document.getElementById('bulk-reading-input').value = '';
+            document.getElementById('tarot-upload-preview').classList.add('hidden');
+            document.getElementById('tarot-upload-placeholder').classList.remove('hidden');
+            updateBulkCharCount();
+            renderAllPages();
+            renderPageEditors();
+            showToast('すべてリセットしました');
+        }
+
+        // サンプル読込
+        function loadSampleReading() {
+            const sample = `=== 【P.1】表紙・プロローグ ===
 
 ネロリの小部屋（占いとアロマの部屋）へようこそ。
 
@@ -1858,71 +1425,49 @@ ${sampleContext}`;
 
 今日は、サンプル様の星の地図をそっと広げてみました。この鑑定書は、単なる運勢の記録ではありません。サンプル様がこの地上に降り立った瞬間に、宇宙が贈った「約束の花束」のようなものです。そこには、どんなに時代が変わっても揺らぐことのない、サンプル様だけの美しさ、才能、そして優しさが刻まれています。
 
-毎日、お子様のそばでその成長を見守り、時には悩み、時には祈るような気持ちで過ごされているお母様。本当にお疲れ様です。お子様の繊細さや、周りと少し違う感性に戸惑うこともあるかもしれません。けれど、星たちが教えてくれるのは、「今のままのその子で、完璧なんだよ」という温かな真実です。
+=== 【P.2】第1章：魂の本質と持って生まれた才能 ①（太陽と水星が示すあなたの光） ===
 
-今、このお部屋には、心を解きほぐす「ネロリ」の香りが漂っています。ビターオレンジの花から採れるこの香りは、不安を包み込み、深い安心感を与えてくれます。この鑑定書を読み進める間、どうかお母様も、深く深呼吸をしてみてください。
+サンプル様の太陽は、穏やかで深い愛情を湛える星座に輝いています。それはまるで、春の陽だまりの中で静かに花開くネロリの花のように、周囲の人々の心を自然と解きほぐす温かい光です。
 
-=== 【P.2】 第1章：魂の本質と持って生まれた才能 ①（太陽と水星が示すあなたの光） ===
-
-サンプル様の人生のメインテーマを司る「太陽」は、水瓶座の2度に位置しています。サビアンシンボルは「海軍からの脱走兵」。この言葉を聞いて、少し驚かれるかもしれませんね。けれど、これは決してネガティブな意味ではありません。このシンボルが示しているのは、「自分自身の純粋な意志に従い、既存の枠組みから勇気を持って一歩踏み出す」という、気高く自由な精神です。
-
-サンプル様は、誰かに決められたルールや、集団の規律に無理に自分を当てはめることが、少し苦しく感じられるかもしれません。それは、魂が「もっと自由で、もっと自分らしい生き方」を知っているからです。社会の荒波に揉まれるよりも、自分自身の内側にある真実を大切にする。そんな、凛とした強さを持っています。
-
-そして、知性やコミュニケーションを司る「水星」は、山羊座の22度にあります。サビアンシンボルは「敗北を優美に認める将軍」。これは、目先の勝ち負けよりも、もっと大きな視点で物事を捉えることができる、非常に成熟した知性を表しています。たとえ思い通りにいかないことがあっても、それを糧にして、より洗練された自分へと成長していく。そんな「心の気品」が、サンプル様の言葉や考え方には宿っています。
-
-第2ハウスという「才能や価値観」の場所にこれらの星が集まっているため、サンプル様は自分独自の感性や、じっくりと積み上げた知識を、人生の確かな土台にしていける方です。
-
-この知性を健やかに育むために、レモンのような清涼感のある香りが味方をしてくれます。考えすぎて心が疲れてしまった時は、レモンの精油を数滴垂らしたお湯で手浴をしてみてください。霧が晴れるように思考がクリアになり、サンプル様らしい自由な発想が再び湧き上がってくるはずです。`;
-
-            document.getElementById('bulk-input').value = sampleText;
+無理に誰かと競わなくても、サンプル様がそこにいて笑顔を見せるだけで、場の空気がふっと柔らかくなります。言葉を選ぶ力（水星）にも優れており、相手の心の奥にある小さな声に気づいて寄り添うことができる、天性の癒やし手としての資質をお持ちです。`;
+            document.getElementById('bulk-reading-input').value = sample;
             updateBulkCharCount();
             parseAndApplyReadingText();
-            if (!silent) {
-                showToast('「=== 【P.1】 ===」形式のサンプルを読み込みました');
-            }
         }
 
-        // ユーティリティ関数
-        function cleanMarkdownSymbols(str) {
-            if (!str) return '';
-            return str
-                .replace(/\*\*([^*]+)\*\*/g, '$1')
-                .replace(/^\*\s+/gm, '・')
-                .replace(/\*([^*]+)\*/g, '$1');
-        }
-
-        function escapeHtml(str) {
-            if (!str) return '';
-            return str
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#039;');
-        }
-
+        // ユーティリティ
         function showLoading(msg) {
-            document.getElementById('loading-message').textContent = msg;
+            document.getElementById('loading-message').textContent = msg || '処理中...';
             document.getElementById('loading-overlay').classList.remove('hidden');
-            document.getElementById('loading-overlay').classList.add('flex');
         }
 
         function hideLoading() {
             document.getElementById('loading-overlay').classList.add('hidden');
-            document.getElementById('loading-overlay').classList.remove('flex');
         }
 
+        let toastTimer = null;
         function showToast(msg) {
-            const toast = document.getElementById('toast');
-            document.getElementById('toast-text').textContent = msg;
-            toast.classList.remove('translate-y-20', 'opacity-0');
-            setTimeout(() => {
-                toast.classList.add('translate-y-20', 'opacity-0');
-            }, 3500);
+            const el = document.getElementById('toast-banner');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                el.classList.add('translate-y-20', 'opacity-0');
+            }, 3200);
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function escapeAttr(str) {
+            return escapeHtml(str).replace(/'/g, '&#39;');
         }
     </script>
 </body>
 </html>
-```
-
-印刷時のページ高さの端数ズレと強制改ページによる白紙ページの生成を修正しました。もう一度「PDFに保存」から印刷プレビューを開いて、白紙が消えているか確認してみてくださいね！
