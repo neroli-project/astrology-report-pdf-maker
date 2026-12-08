@@ -1186,16 +1186,23 @@
             const filename = `${clientName}_鑑定書.pdf`;
             lastGeneratedPdfFilename = filename;
 
+            // 現在のスクロール位置を保存し、撮影ズレ防止のため一時的に(0,0)へリセット
+            const savedScrollX = window.scrollX;
+            const savedScrollY = window.scrollY;
+            window.scrollTo(0, 0);
+
             showLoading(`PDFを作成中...（1 / ${pages.length} ページ目）`);
 
-            // 撮影用ステージ（ローディング画面の裏側・最前面付近に配置してiOS Safariでの描画抜けを防止）
+            // 撮影用ステージ（ドキュメント左上に固定配置し、html2canvasの座標ズレを完全に防止）
             const stage = document.createElement('div');
-            stage.style.position = 'fixed';
-            stage.style.left = '0';
-            stage.style.top = '0';
+            stage.style.position = 'absolute';
+            stage.style.left = '0px';
+            stage.style.top = '0px';
             stage.style.width = '794px';
             stage.style.height = '1123px';
-            stage.style.zIndex = '40';
+            stage.style.margin = '0';
+            stage.style.padding = '0';
+            stage.style.zIndex = '45';
             stage.style.pointerEvents = 'none';
             stage.style.overflow = 'hidden';
             stage.style.backgroundColor = '#ffffff';
@@ -1213,6 +1220,9 @@
                     stage.innerHTML = '';
 
                     const clone = pages[i].cloneNode(true);
+                    clone.style.position = 'relative';
+                    clone.style.left = '0px';
+                    clone.style.top = '0px';
                     clone.style.margin = '0';
                     clone.style.boxShadow = 'none';
                     clone.style.width = '794px';
@@ -1221,6 +1231,7 @@
                     clone.querySelectorAll('.no-print').forEach(el => el.remove());
                     stage.appendChild(clone);
 
+                    window.scrollTo(0, 0);
                     await new Promise(r => setTimeout(r, 120));
 
                     const canvas = await html2pdf().set({
@@ -1229,6 +1240,8 @@
                             scale: 2,
                             useCORS: true,
                             logging: false,
+                            x: 0,
+                            y: 0,
                             width: 794,
                             height: 1123,
                             windowWidth: 794,
@@ -1280,6 +1293,7 @@
                 showToast('PDF生成エラー: ' + err.message);
             } finally {
                 stage.remove();
+                window.scrollTo(savedScrollX, savedScrollY);
                 hideLoading();
             }
         }
