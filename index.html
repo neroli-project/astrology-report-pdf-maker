@@ -130,7 +130,7 @@
         ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
         /* =====================================================================
-           印刷・PDF保存専用スタイル（UIをすべて隠し、全ページをA4・1枚ずつ出力）
+           印刷・PDF保存専用スタイル（UIをすべて隠し、白紙なしでA4・1枚ずつ出力）
            ===================================================================== */
         @media print {
             @page {
@@ -138,47 +138,45 @@
                 margin: 0;
             }
             html, body {
-                height: auto !important;
-                overflow: visible !important;
-                background: #ffffff !important;
-                margin: 0 !important;
-                padding: 0 !important;
-                -webkit-print-color-adjust: exact !important;
-                print-color-adjust: exact !important;
+                width: 210mm;
+                height: auto;
+                overflow: visible;
+                background: #ffffff;
+                margin: 0;
+                padding: 0;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
             }
             header, aside, .no-print, #zoom-bar, #api-modal, #clear-modal, #loading-overlay, #toast {
                 display: none !important;
             }
             #workspace-wrapper, #preview-scroll-area {
-                display: block !important;
-                height: auto !important;
-                overflow: visible !important;
-                padding: 0 !important;
-                margin: 0 !important;
-                background: transparent !important;
+                display: block;
+                width: 210mm;
+                height: auto;
+                overflow: visible;
+                padding: 0;
+                margin: 0;
+                background: transparent;
             }
             #pages-container {
                 transform: none !important;
-                padding: 0 !important;
-                margin: 0 !important;
-                width: 210mm !important;
+                padding: 0;
+                margin: 0;
+                width: 210mm;
             }
             .pdf-page {
-                width: 210mm !important;
-                height: 297mm !important;
-                margin: 0 !important;
-                box-shadow: none !important;
-                page-break-after: always;
-                break-after: page;
-            }
-            .pdf-page:last-child {
-                page-break-after: auto;
-                break-after: auto;
+                width: 210mm;
+                height: 295mm;
+                margin: 0;
+                box-shadow: none;
+                break-inside: avoid;
+                page-break-inside: avoid;
             }
         }
     </style>
 </head>
-<body class="h-screen flex flex-col overflow-hidden text-slate-800">
+<body class="min-h-screen lg:h-screen flex flex-col lg:overflow-hidden text-slate-800">
 
     <!-- =====================================================================
          上部コントロールバー（ブランド切替・クリア・API設定・PDF保存）
@@ -247,10 +245,10 @@
     <!-- =====================================================================
          メインワークスペース（左：入力＆タロットAIパネル / 右：プレビュー＆PDF・Canva出力）
          ===================================================================== -->
-    <div id="workspace-wrapper" class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+    <div id="workspace-wrapper" class="flex-1 flex flex-col lg:flex-row lg:overflow-hidden">
 
         <!-- 左パネル：編集・構成・タロットAIツール -->
-        <aside class="w-full lg:w-[440px] xl:w-[480px] bg-white border-r border-slate-200 flex flex-col h-[50vh] lg:h-full shrink-0 z-10 shadow-sm">
+        <aside class="w-full lg:w-[440px] xl:w-[480px] bg-white border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col lg:h-full shrink-0 z-10 shadow-sm">
             <!-- 左パネル内サブタブ -->
             <div class="flex border-b border-slate-200 bg-slate-50 px-2 pt-2 gap-1 shrink-0 overflow-x-auto">
                 <button onclick="switchEditorTab('bulk')" id="tab-bulk" class="editor-tab px-2.5 py-2 text-xs font-bold rounded-t-lg border-t border-x border-slate-200 bg-white text-indigo-600 whitespace-nowrap">
@@ -470,11 +468,11 @@
         </aside>
 
         <!-- 右パネル：14ページ・PDF＆Canva用プレビューエリア -->
-        <main class="flex-1 bg-slate-200/80 overflow-y-auto p-4 sm:p-8 relative" id="preview-scroll-area">
+        <main class="flex-1 bg-slate-200/80 overflow-x-hidden overflow-y-auto p-3 sm:p-8 relative min-h-[75vh] lg:min-h-0" id="preview-scroll-area">
             <!-- ズーム＆ガイドバー -->
-            <div id="zoom-bar" class="sticky top-0 z-10 flex justify-center mb-5 pointer-events-none no-print">
-                <div class="bg-white/95 backdrop-blur border border-slate-300 shadow-md rounded-full px-4 py-1.5 flex items-center gap-3 pointer-events-auto text-xs">
-                    <span class="font-bold text-slate-700"><i class="fa-solid fa-file-pdf text-rose-500 mr-1.5"></i>右上の「PDFに保存」でA4・1ページずつ綺麗に出力できます</span>
+            <div id="zoom-bar" class="sticky top-0 z-10 flex justify-center mb-4 sm:mb-5 pointer-events-none no-print">
+                <div class="bg-white/95 backdrop-blur border border-slate-300 shadow-md rounded-full px-3 sm:px-4 py-1.5 flex items-center gap-2 sm:gap-3 pointer-events-auto text-xs">
+                    <span class="font-bold text-slate-700 truncate max-w-[190px] sm:max-w-none"><i class="fa-solid fa-file-pdf text-rose-500 mr-1.5"></i>「PDFに保存」でA4・1ページずつ出力</span>
                     <div class="h-3.5 w-[1px] bg-slate-300"></div>
                     <button onclick="changeZoom(-0.1)" class="w-6 h-6 rounded-full hover:bg-slate-100 flex items-center justify-center font-bold">-</button>
                     <span id="zoom-label" class="font-mono font-bold w-10 text-center">80%</span>
@@ -483,7 +481,7 @@
             </div>
 
             <!-- 14ページがレンダリングされるコンテナ -->
-            <div id="pages-container" class="origin-top transition-transform duration-200 pb-16" style="transform: scale(0.8);">
+            <div id="pages-container" class="origin-top transition-transform duration-200 pb-16 mx-auto" style="transform: scale(0.8);">
                 <!-- JSでページDOMを生成 -->
             </div>
         </main>
@@ -636,6 +634,8 @@
         window.onload = function() {
             initPageSelector();
             checkSavedApiKey();
+            adjustResponsiveZoom();
+            window.addEventListener('resize', adjustResponsiveZoom);
             const restored = loadAutoSaveFromStorage();
             if (!restored) {
                 loadSampleData(true);
@@ -643,26 +643,30 @@
             }
         };
 
-        // =====================================================================
-        // 自動一時保存（ブラウザ記憶）＆ ファイル保存・読込（PC保存）
-        // =====================================================================
-        function triggerAutoSave() {
-            try {
-                const statePayload = {
-                    version: 1,
-                    savedAt: new Date().toISOString(),
-                    currentBrand,
-                    metaData,
-                    pagesData,
-                    bulkInput: document.getElementById('bulk-input')?.value || '',
-                    tarotContext: document.getElementById('tarot-context-input')?.value || '',
-                    tarotResult: document.getElementById('tarot-result-output')?.value || '',
-                    tarotImageDataUrl: tarotImageDataUrl || null,
-                    hideEmpty: document.getElementById('hide-empty-pages')?.checked ?? true
-                };
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(statePayload));
-            } catch (e) {
-                // 容量超過などの場合は静かにスキップ
+        // 画面幅（スマホ・タブレット・PC）に合わせてA4プレビューの拡大率を自動調整
+        function adjustResponsiveZoom() {
+            const previewArea = document.getElementById('preview-scroll-area');
+            if (!previewArea) return;
+            const availableWidth = previewArea.clientWidth - 24;
+            const a4WidthPx = 794; // 210mm ≒ 794px
+            if (window.innerWidth < 1024) {
+                const fitScale = Math.min(0.85, Math.max(0.38, Math.floor((availableWidth / a4WidthPx) * 100) / 100));
+                currentZoom = fitScale;
+                const container = document.getElementById('pages-container');
+                if (container) {
+                    container.style.width = `${a4WidthPx}px`;
+                    container.style.transformOrigin = 'top left';
+                    container.style.transform = `scale(${currentZoom})`;
+                }
+                const label = document.getElementById('zoom-label');
+                if (label) label.textContent = `${Math.round(currentZoom * 100)}%`;
+            } else {
+                const container = document.getElementById('pages-container');
+                if (container) {
+                    container.style.width = '';
+                    container.style.transformOrigin = 'top center';
+                    container.style.transform = `scale(${currentZoom})`;
+                }
             }
         }
 
@@ -1013,8 +1017,9 @@
 
         // ズーム変更
         function changeZoom(delta) {
-            currentZoom = Math.min(1.2, Math.max(0.4, Math.round((currentZoom + delta) * 10) / 10));
-            document.getElementById('pages-container').style.transform = `scale(${currentZoom})`;
+            currentZoom = Math.min(1.2, Math.max(0.3, Math.round((currentZoom + delta) * 100) / 100));
+            const container = document.getElementById('pages-container');
+            container.style.transform = `scale(${currentZoom})`;
             document.getElementById('zoom-label').textContent = `${Math.round(currentZoom * 100)}%`;
         }
 
@@ -1136,17 +1141,17 @@
                 if (originalIndex === 0) {
                     const hasPrologue = page.body && page.body.trim().length > 0;
                     if (hasPrologue) {
-                        // プロローグ本文がある場合は、上品な表紙ヘッダー＋プロローグ本文を1ページに美しく収める
+                        // プロローグ本文がある場合は、上品な表紙ヘッダー＋プロローグ本文を1ページに美しく収める（上から表示）
                         pageEl.innerHTML = `
                             ${copyBtnHtml}
                             <div class="page-frame w-full flex-1 p-8 flex flex-col justify-between">
-                                <div class="text-center border-b divider-line pb-4 pr-16 pl-16">
+                                <div class="text-center border-b divider-line pb-3.5 pr-16 pl-16">
                                     <p class="text-[10px] tracking-[0.25em] uppercase font-cinzel accent-text mb-1">${brandNameLabel}</p>
                                     <h1 class="text-2xl font-bold tracking-wider leading-snug">${escapeHtml(metaData.title)}</h1>
                                     <p class="text-xs accent-text mt-1">${escapeHtml(page.title)} ─ ${escapeHtml(metaData.client)}</p>
                                 </div>
 
-                                <div class="flex-1 my-4 overflow-hidden flex flex-col justify-center">
+                                <div class="flex-1 mt-4 mb-2 overflow-hidden flex flex-col justify-start">
                                     <div class="reading-body">${escapeHtml(page.body)}</div>
                                 </div>
 
@@ -1918,3 +1923,6 @@ ${sampleContext}`;
     </script>
 </body>
 </html>
+```
+
+印刷時のページ高さの端数ズレと強制改ページによる白紙ページの生成を修正しました。もう一度「PDFに保存」から印刷プレビューを開いて、白紙が消えているか確認してみてくださいね！
